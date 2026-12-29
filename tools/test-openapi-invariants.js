@@ -160,6 +160,61 @@ function validateLocalDecisions() {
   check(!Object.hasOwn(cdrs, 'maxItems'), 'invoice reconciliation CDRs must not have a non-normative maximum')
 }
 
+function validateDateTime(version) {
+  const dateTime = schema(readYaml(`openapi/ocpi-${version}/shared/schemas/types.yaml`), 'DateTime')
+  const pattern = new RegExp(dateTime.pattern)
+  // The date-time format requires a zone and allows an offset. OCPI does the reverse.
+  check(!Object.hasOwn(dateTime, 'format'), `${version} DateTime must not use the date-time format`)
+  for (const valid of ['2015-06-29T20:39:09Z', '2015-06-29T20:39:09']) {
+    check(pattern.test(valid), `${version} DateTime must accept ${valid}`)
+  }
+  check(!pattern.test('2015-06-29T20:39:09+00:00'), `${version} DateTime must refuse an offset`)
+
+  const { parameters } = readYaml(`openapi/ocpi-${version}/shared/parameters.yaml`).components
+  for (const name of ['date_from', 'date_to']) {
+    equal(
+      parameters[name].schema,
+      { $ref: './schemas/types.yaml#/components/schemas/DateTime' },
+      `${version} ${name} must use the canonical DateTime`
+    )
+  }
+}
+
+function validateOcpi211() {
+  const locations = readYaml('openapi/ocpi-2.1.1/shared/schemas/locations.yaml')
+  // Later versions renamed this field to category.
+  equal(
+    schema(locations, 'EnvironmentalImpact').required,
+    ['source', 'amount'],
+    '2.1.1 EnvironmentalImpact must name its category source'
+  )
+
+  const common = readYaml('openapi/ocpi-2.1.1/shared/common.yaml')
+  for (const [name, file] of [['DateTime', 'types'], ['EnvironmentalImpact', 'locations']]) {
+    equal(
+      schema(common, name),
+      { $ref: `./schemas/${file}.yaml#/components/schemas/${name}` },
+      `2.1.1 ${name} must use its canonical schema`
+    )
+  }
+
+  const tariffs = readYaml('openapi/ocpi-2.1.1/tariffs.yaml')
+  const tariff = schema(tariffs, 'Tariff')
+  const patch = schema(tariffs, 'TariffPatch')
+  equal(tariff.properties.tariff_alt_url.maxLength, 255, '2.1.1 tariff_alt_url length')
+  check(
+    tariffs.paths['/tariffs/{country_code}/{party_id}/{tariff_id}'].patch,
+    '2.1.1 must describe the Tariff PATCH of the eMSP interface'
+  )
+  check(patch && !patch.required, '2.1.1 TariffPatch must not require a field')
+  const { id, ...updatable } = tariff.properties
+  equal(patch.properties, updatable, '2.1.1 TariffPatch must hold the fields of Tariff')
+}
+
+for (const version of ['2.1.1', '2.2.1', '2.3.0']) {
+  validateDateTime(version)
+}
+
 for (const version of ['2.2.1', '2.3.0']) {
   validateCoordinates(version)
   validateCanonicalSharedSchemas(version)
@@ -175,6 +230,7 @@ for (const versionDirectory of fs.readdirSync(path.join(root, 'openapi')).filter
   }
 }
 
+validateOcpi211()
 validateLocalDecisions()
 validateUpstreamRevisions()
 

@@ -10,10 +10,13 @@ components:
   schemas:
     DateTime:
       type: string
-      format: date-time
-      description: Timestamp formatted as RFC 3339 string in UTC. Fractional seconds
-        MAY be used.
-      example: 2024-01-15T10:30:00Z
+      maxLength: 25
+      pattern: '^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?Z?$'
+      description: >-
+        Timestamp formatted as an ISO 8601 combined date and time in UTC. The UTC
+        designator Z is optional, and offsets such as +00:00 are not allowed. OCPI
+        2.1.1 does not mention fractional seconds, which this pattern tolerates.
+      example: "2024-01-15T10:30:00Z"
     CiString:
       type: string
       description: Case Insensitive String. Only printable ASCII allowed.

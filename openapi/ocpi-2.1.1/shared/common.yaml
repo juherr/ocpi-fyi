@@ -55,11 +55,7 @@ components:
             data:
               type: string
     DateTime:
-      type: string
-      format: date-time
-      description: Timestamp formatted as RFC 3339 string in UTC. Fractional seconds
-        MAY be used.
-      example: 2024-01-15T10:30:00Z
+      $ref: ./schemas/types.yaml#/components/schemas/DateTime
     CiString:
       type: string
       description: Case Insensitive String. Only printable ASCII allowed.
@@ -273,18 +269,7 @@ components:
           description: Percentage of this source in the energy mix (0-100).
       additionalProperties: true
     EnvironmentalImpact:
-      type: object
-      description: Amount of environmental waste produced.
-      required:
-        - category
-        - amount
-      properties:
-        category:
-          $ref: "#/components/schemas/EnvironmentalImpactCategory"
-        amount:
-          type: number
-          description: Amount of this environmental impact in g/kWh.
-      additionalProperties: true
+      $ref: ./schemas/locations.yaml#/components/schemas/EnvironmentalImpact
     ImageCategory:
       type: string
       enum:
