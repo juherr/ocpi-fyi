@@ -279,8 +279,13 @@ components:
       type: object
       description: Partial Tariff object for PATCH. Only the fields that have to be
         updated need to be present; fields that are not specified are considered
-        unchanged.
+        unchanged. The identifier is optional, because the URL has it.
       properties:
+        id:
+          type: string
+          maxLength: 36
+          description: Uniquely identifies the Tariff within the CPO's platform (and
+            suboperator platforms).
         currency:
           type: string
           maxLength: 3

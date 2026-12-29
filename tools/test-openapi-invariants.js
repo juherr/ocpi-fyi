@@ -163,15 +163,22 @@ function validateLocalDecisions() {
 function validateDateTime(version) {
   const dateTime = schema(readYaml(`openapi/ocpi-${version}/shared/schemas/types.yaml`), 'DateTime')
   const pattern = new RegExp(dateTime.pattern)
+  const accepts = (value) => pattern.test(value) && value.length <= dateTime.maxLength
   // The date-time format requires a zone and allows an offset. OCPI does the reverse.
   check(!Object.hasOwn(dateTime, 'format'), `${version} DateTime must not use the date-time format`)
   equal(dateTime.maxLength, 25, `${version} DateTime length`)
-  for (const valid of ['2015-06-29T20:39:09Z', '2015-06-29T20:39:09', '2015-06-29T20:39:09.123Z']) {
-    check(pattern.test(valid), `${version} DateTime must accept ${valid}`)
+  for (const valid of ['2015-06-29T20:39:09Z', '2015-06-29T20:39:09', '2015-06-29T20:39:09.123Z', '2015-06-29T20:39:09.1234Z', '2015-06-29T20:39:09.12345']) {
+    check(accepts(valid), `${version} DateTime must accept ${valid}`)
   }
   for (const invalid of ['2015-06-29T20:39:09+00:00', '2015-13-29T20:39:09Z', '2015-06-32T20:39:09Z', '2015-00-00T20:39:09Z']) {
     check(!pattern.test(invalid), `${version} DateTime must refuse ${invalid}`)
   }
+  // string(25): the pattern alone has to refuse what maxLength refuses.
+  for (const long of ['2015-06-29T20:39:09.12345Z', '2015-06-29T20:39:09.123456', '2015-06-29T20:39:09.123456Z']) {
+    check(!pattern.test(long), `${version} DateTime pattern must refuse ${long}, over 25 characters`)
+  }
+  // A documented limit of the pattern (openapi/DECISIONS.md), not a valid date.
+  check(accepts('2025-02-31T10:30:00Z'), `${version} DateTime does not know the length of a month: update DECISIONS.md if it does now`)
 
   const { parameters } = readYaml(`openapi/ocpi-${version}/shared/parameters.yaml`).components
   for (const name of ['date_from', 'date_to']) {
@@ -209,8 +216,7 @@ function validateOcpi211() {
     '2.1.1 must describe the Tariff PATCH of the eMSP interface'
   )
   check(patch && !patch.required, '2.1.1 TariffPatch must not require a field')
-  const { id, ...updatable } = tariff.properties
-  equal(patch.properties, updatable, '2.1.1 TariffPatch must hold the fields of Tariff')
+  equal(patch.properties, tariff.properties, '2.1.1 TariffPatch must hold the fields of Tariff')
 }
 
 for (const version of ['2.1.1', '2.2.1', '2.3.0']) {

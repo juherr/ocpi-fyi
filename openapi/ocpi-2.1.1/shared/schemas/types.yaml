@@ -11,11 +11,14 @@ components:
     DateTime:
       type: string
       maxLength: 25
-      pattern: '^\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?Z?$'
+      pattern: '^\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:Z|\.\d{1,4}Z?|\.\d{5})?$'
       description: >-
         Timestamp formatted as an ISO 8601 combined date and time in UTC. The UTC
         designator Z is optional, and offsets such as +00:00 are not allowed. OCPI
         2.1.1 does not mention fractional seconds, which this pattern tolerates.
+        The 25 characters leave four fractional digits with Z, and five without.
+        The pattern does not check the length of a month: it accepts February 31,
+        which a consumer has to refuse.
       example: "2024-01-15T10:30:00Z"
     CiString:
       type: string

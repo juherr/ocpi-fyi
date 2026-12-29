@@ -24,11 +24,15 @@ Shared primitive schemas live in `shared/schemas/types.yaml`, and shared locatio
 
 `DateTime` uses a pattern and never `format: date-time`. The format requires a time zone and allows an offset, while OCPI makes `Z` optional and does not allow `+00:00`. The `date_from` and `date_to` parameters reference the same `DateTime` schema.
 
+The three versions define the type as `string(25)`. The pattern has the same limit: at most four fractional digits with `Z`, and five without. A timestamp with microseconds is therefore refused, as `maxLength` already did.
+
+The pattern checks the ranges of the month, day and time, but not the length of a month: it accepts `2025-02-31T10:30:00Z`. A consumer that needs a real calendar date must check it after the schema.
+
 ## OCPI 2.1.1 decisions
 
 - `EnvironmentalImpact` names its category `source`. OCPI 2.2.1 renamed the field to `category`.
 - The `DateTime` pattern tolerates fractional seconds, which the 2.1.1 text neither mentions nor forbids.
-- Tariffs have a `PATCH` method on the eMSP interface. OCPI 2.2.1 removed it.
+- Tariffs have a `PATCH` method on the eMSP interface. OCPI 2.2.1 removed it. `TariffPatch` has every field of `Tariff` and requires none. `id` is one of them: the transport chapter lets a PATCH give the identifier of the object, and here the URL already has it.
 - `ModuleID` remains extensible through an unrestricted string branch. Its `x-enumDescriptions` mapping belongs to the branch that declares the known enum values so code generators can associate descriptions correctly.
 - `VersionNumber` documents the known 2.0, 2.1, and 2.1.1 values as a closed enum because this discovery endpoint describes the versions known to OCPI 2.1.1.
 - Shared types and location classes remain canonical schemas referenced by module-specific request and response models.
