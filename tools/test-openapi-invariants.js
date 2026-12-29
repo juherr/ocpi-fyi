@@ -165,10 +165,13 @@ function validateDateTime(version) {
   const pattern = new RegExp(dateTime.pattern)
   // The date-time format requires a zone and allows an offset. OCPI does the reverse.
   check(!Object.hasOwn(dateTime, 'format'), `${version} DateTime must not use the date-time format`)
-  for (const valid of ['2015-06-29T20:39:09Z', '2015-06-29T20:39:09']) {
+  equal(dateTime.maxLength, 25, `${version} DateTime length`)
+  for (const valid of ['2015-06-29T20:39:09Z', '2015-06-29T20:39:09', '2015-06-29T20:39:09.123Z']) {
     check(pattern.test(valid), `${version} DateTime must accept ${valid}`)
   }
-  check(!pattern.test('2015-06-29T20:39:09+00:00'), `${version} DateTime must refuse an offset`)
+  for (const invalid of ['2015-06-29T20:39:09+00:00', '2015-13-29T20:39:09Z', '2015-06-32T20:39:09Z', '2015-00-00T20:39:09Z']) {
+    check(!pattern.test(invalid), `${version} DateTime must refuse ${invalid}`)
+  }
 
   const { parameters } = readYaml(`openapi/ocpi-${version}/shared/parameters.yaml`).components
   for (const name of ['date_from', 'date_to']) {
@@ -183,11 +186,10 @@ function validateDateTime(version) {
 function validateOcpi211() {
   const locations = readYaml('openapi/ocpi-2.1.1/shared/schemas/locations.yaml')
   // Later versions renamed this field to category.
-  equal(
-    schema(locations, 'EnvironmentalImpact').required,
-    ['source', 'amount'],
-    '2.1.1 EnvironmentalImpact must name its category source'
-  )
+  const impact = schema(locations, 'EnvironmentalImpact')
+  for (const names of [impact.required, Object.keys(impact.properties)]) {
+    equal(names, ['source', 'amount'], '2.1.1 EnvironmentalImpact must name its category source')
+  }
 
   const common = readYaml('openapi/ocpi-2.1.1/shared/common.yaml')
   for (const [name, file] of [['DateTime', 'types'], ['EnvironmentalImpact', 'locations']]) {
