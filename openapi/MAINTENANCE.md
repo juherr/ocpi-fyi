@@ -75,7 +75,7 @@ Redocly, Spectral, OpenAPI Generator CLI, and OpenAPI Changes are exact developm
 
 Update tools intentionally with `npm install --save-dev --save-exact`, commit the resulting lockfile, and run `npm ci` before validation. Do not replace local commands with `npx --yes` because that can execute an unreviewed tool release.
 
-The current moderate `js-yaml` audit findings originate from Antora. Do not force a breaking Antora downgrade or unsupported dependency override; reassess them when Antora accepts the patched `js-yaml` range.
+Antora 3.2 accepts the patched `js-yaml` range, so `npm audit` no longer reports it. For findings that remain in transitive dependencies, do not force a breaking downgrade or an unsupported dependency override; reassess them when the parent package accepts the patched range.
 
 ## Use the Conductor integration
 

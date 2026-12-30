@@ -153,6 +153,8 @@ Redoc, Swagger UI, and API Diff build from disposable aggregates under `public/a
 
 `npm run build:site` builds Antora + Redoc + Swagger UI and then generates the Pagefind index into `public/`.
 
+`.github/workflows/site-build.yml` runs `npm run build:site` on pull requests without deploying, so site-generator updates are exercised before the Pages deployment on `main`.
+
 ### OpenAPI release assets
 
 - `.github/workflows/openapi-release-draft.yml` creates an immutable OpenAPI draft release from a manual trigger.
