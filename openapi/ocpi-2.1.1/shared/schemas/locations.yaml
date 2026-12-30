@@ -204,10 +204,10 @@ components:
       type: object
       description: Amount of environmental waste produced.
       required:
-        - category
+        - source
         - amount
       properties:
-        category:
+        source:
           $ref: "#/components/schemas/EnvironmentalImpactCategory"
         amount:
           type: number

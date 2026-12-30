@@ -160,6 +160,69 @@ function validateLocalDecisions() {
   check(!Object.hasOwn(cdrs, 'maxItems'), 'invoice reconciliation CDRs must not have a non-normative maximum')
 }
 
+function validateDateTime(version) {
+  const dateTime = schema(readYaml(`openapi/ocpi-${version}/shared/schemas/types.yaml`), 'DateTime')
+  const pattern = new RegExp(dateTime.pattern)
+  const accepts = (value) => pattern.test(value) && value.length <= dateTime.maxLength
+  // The date-time format requires a zone and allows an offset. OCPI does the reverse.
+  check(!Object.hasOwn(dateTime, 'format'), `${version} DateTime must not use the date-time format`)
+  equal(dateTime.maxLength, 25, `${version} DateTime length`)
+  for (const valid of ['2015-06-29T20:39:09Z', '2015-06-29T20:39:09', '2015-06-29T20:39:09.123Z', '2015-06-29T20:39:09.1234Z', '2015-06-29T20:39:09.12345']) {
+    check(accepts(valid), `${version} DateTime must accept ${valid}`)
+  }
+  for (const invalid of ['2015-06-29T20:39:09+00:00', '2015-13-29T20:39:09Z', '2015-06-32T20:39:09Z', '2015-00-00T20:39:09Z']) {
+    check(!pattern.test(invalid), `${version} DateTime must refuse ${invalid}`)
+  }
+  // string(25): the pattern alone has to refuse what maxLength refuses.
+  for (const long of ['2015-06-29T20:39:09.12345Z', '2015-06-29T20:39:09.123456', '2015-06-29T20:39:09.123456Z']) {
+    check(!pattern.test(long), `${version} DateTime pattern must refuse ${long}, over 25 characters`)
+  }
+  // A documented limit of the pattern (openapi/DECISIONS.md), not a valid date.
+  check(accepts('2025-02-31T10:30:00Z'), `${version} DateTime does not know the length of a month: update DECISIONS.md if it does now`)
+
+  const { parameters } = readYaml(`openapi/ocpi-${version}/shared/parameters.yaml`).components
+  for (const name of ['date_from', 'date_to']) {
+    equal(
+      parameters[name].schema,
+      { $ref: './schemas/types.yaml#/components/schemas/DateTime' },
+      `${version} ${name} must use the canonical DateTime`
+    )
+  }
+}
+
+function validateOcpi211() {
+  const locations = readYaml('openapi/ocpi-2.1.1/shared/schemas/locations.yaml')
+  // Later versions renamed this field to category.
+  const impact = schema(locations, 'EnvironmentalImpact')
+  for (const names of [impact.required, Object.keys(impact.properties)]) {
+    equal(names, ['source', 'amount'], '2.1.1 EnvironmentalImpact must name its category source')
+  }
+
+  const common = readYaml('openapi/ocpi-2.1.1/shared/common.yaml')
+  for (const [name, file] of [['DateTime', 'types'], ['EnvironmentalImpact', 'locations']]) {
+    equal(
+      schema(common, name),
+      { $ref: `./schemas/${file}.yaml#/components/schemas/${name}` },
+      `2.1.1 ${name} must use its canonical schema`
+    )
+  }
+
+  const tariffs = readYaml('openapi/ocpi-2.1.1/tariffs.yaml')
+  const tariff = schema(tariffs, 'Tariff')
+  const patch = schema(tariffs, 'TariffPatch')
+  equal(tariff.properties.tariff_alt_url.maxLength, 255, '2.1.1 tariff_alt_url length')
+  check(
+    tariffs.paths['/tariffs/{country_code}/{party_id}/{tariff_id}'].patch,
+    '2.1.1 must describe the Tariff PATCH of the eMSP interface'
+  )
+  check(patch && !patch.required, '2.1.1 TariffPatch must not require a field')
+  equal(patch.properties, tariff.properties, '2.1.1 TariffPatch must hold the fields of Tariff')
+}
+
+for (const version of ['2.1.1', '2.2.1', '2.3.0']) {
+  validateDateTime(version)
+}
+
 for (const version of ['2.2.1', '2.3.0']) {
   validateCoordinates(version)
   validateCanonicalSharedSchemas(version)
@@ -175,6 +238,7 @@ for (const versionDirectory of fs.readdirSync(path.join(root, 'openapi')).filter
   }
 }
 
+validateOcpi211()
 validateLocalDecisions()
 validateUpstreamRevisions()
 
