@@ -155,6 +155,7 @@ Redoc, Swagger UI, and API Diff build from disposable aggregates under `public/a
 
 ### OpenAPI release assets
 
+- `.github/workflows/site-build.yml` runs `npm run build:site` on pull requests without deploying, so site-generator updates are exercised before the Pages deployment on `main`.
 - `.github/workflows/openapi-release-draft.yml` creates an immutable OpenAPI draft release from a manual trigger.
 - The workflow creates the release tag, builds assets, creates a draft release, and attaches artifacts in one run.
 - Release assets include one bundled OpenAPI file per version (`openapi-<version>.yaml`).

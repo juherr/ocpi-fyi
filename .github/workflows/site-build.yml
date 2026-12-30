@@ -1,0 +1,44 @@
+name: Site Build
+
+# Builds the site without deploying it, so a rendering regression shows on the
+# pull request instead of in the Pages deployment that follows the merge.
+on:
+  pull_request:
+    paths:
+      - 'antora/**'
+      - 'antora-playbook.yml'
+      - 'specifications/**'
+      - 'openapi/**'
+      - 'data/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/site-build.yml'
+      - 'tools/generate-antora-components.js'
+      - 'tools/build-redoc.js'
+      - 'tools/build-openapi-diff.js'
+      - 'tools/build-swagger-ui.js'
+      - 'tools/prepare-pagefind.js'
+      - 'tools/generate-root-openapi.js'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build documentation and API site
+        run: npm run build:site
