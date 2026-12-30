@@ -16,6 +16,7 @@ on:
       - 'tools/generate-antora-components.js'
       - 'tools/build-redoc.js'
       - 'tools/build-openapi-diff.js'
+      - 'tools/openapi-diff-config.js'
       - 'tools/build-swagger-ui.js'
       - 'tools/prepare-pagefind.js'
       - 'tools/generate-root-openapi.js'
