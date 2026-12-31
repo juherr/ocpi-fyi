@@ -3,17 +3,14 @@ import path from 'node:path'
 import { convert } from '@asciidoctor/core'
 import hljs from 'highlight.js'
 import { parseFragment, type DefaultTreeAdapterTypes } from 'parse5'
-import YAML from 'yaml'
-import { moduleRoot, ROOT, type Page } from './site'
+import { attributes } from './attributes'
+import { versionRoot, type Page } from './site'
 
 export interface Heading {
   id: string
   text: string
   depth: number
 }
-
-// The attributes stay in the playbook while Antora builds the published site, so both read one list.
-const { asciidoc } = YAML.parse(await readFile(path.join(ROOT, 'antora-playbook.yml'), 'utf8'))
 
 const ENTITIES: Record<string, string> = { '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&amp;': '&' }
 
@@ -45,21 +42,19 @@ function headingsOf(html: string): Heading[] {
 }
 
 export async function render({ version, id }: Page) {
-  const root = moduleRoot(version)
+  const root = versionRoot(version)
   const page = await readFile(path.join(root, 'pages', `${id}.adoc`), 'utf8')
-  // `partial$` is Antora's syntax. The partial takes the place of the include, and its folder resolves the nested ones.
-  const partial = page.match(/^include::partial\$(.+)\[\]$/m)
+  // A specification page includes its source. The source takes the place of the include, so its folder resolves the nested ones.
+  const partial = page.match(/^include::partials\/(.+)\[\]$/m)
   const partialPath = partial && path.join(root, 'partials', partial[1])
   const content = partialPath && await readFile(partialPath, 'utf8')
-  const text = content ? page.replace(partial[0], () => content) : page
-  // `2.2.1@ocpi::page.adoc` is Antora's address of a page in another version.
-  const source = text.replace(/xref:([\d.]+)@ocpi:(?:ROOT)?:/g, 'xref:../$1/')
+  const source = content ? page.replace(partial[0], () => content) : page
   const base = '../'.repeat(id.split('/').length - 1)
   const html = await convert(source, {
     safe: 'safe',
     base_dir: partialPath ? path.dirname(partialPath) : path.join(root, 'pages'),
     attributes: {
-      ...asciidoc.attributes,
+      ...attributes,
       icons: 'font',
       sectanchors: '',
       imagesdir: `${base}_images`,

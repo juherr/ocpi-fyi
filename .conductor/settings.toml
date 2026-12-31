@@ -10,5 +10,5 @@ default = true
 icon = "test-tube"
 
 [scripts.run.build-site]
-command = "npm run build:site:worktree"
+command = "npm run build:portal"
 icon = "globe"

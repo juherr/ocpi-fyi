@@ -1,6 +1,6 @@
 # Plan: Add a Repository to the Library Section
 
-This checklist is used to add community OCPI libraries to the versioned Antora pages.
+This checklist is used to add community OCPI libraries to the versioned pages.
 
 ## Goal
 
@@ -48,20 +48,20 @@ For each OCPI version page, maintain a `Library` section between `Spec` and `Abo
    - The status of a version (`Supported`, `Partial`, `Planned`) makes the warnings. It is not a column.
    - Run `npm run test:maintenance-tools`: it refuses malformed and duplicate entries.
 
-5. Regenerate Antora components:
+5. Regenerate the pages:
 
    ```bash
-   npm run generate:antora
+   npm run generate:pages
    ```
 
 6. Validate output for the target version:
-   - `antora/components/ocpi-<version>/modules/ROOT/pages/library.adoc`
-   - `antora/components/ocpi-<version>/modules/ROOT/nav.adoc`
+   - `.cache/pages/ocpi-<version>/pages/library.adoc`
+   - `.cache/pages/ocpi-<version>/nav.adoc`
 
 7. Optional full site check:
 
    ```bash
-   npm run build:antora
+   npm run build:portal
    ```
 
 8. If navigation or workflow behavior changed, update `README.md` and `AGENTS.md`.

@@ -1,6 +1,6 @@
 # Render the specifications with Astro and Asciidoctor.js
 
-- Status: accepted by Julien Herr on 2026-12-31 (option 3, native). The production switch and the removal of Antora still need their own approval.
+- Status: accepted by Julien Herr on 2026-12-31 (option 3, native). On the same day he approved the production switch (#52), then the removal of Antora (#38).
 - Date: 2026-12-31
 - Issues: [#33](https://github.com/juherr/ocpi-fyi/issues/33), [#34](https://github.com/juherr/ocpi-fyi/issues/34), [#38](https://github.com/juherr/ocpi-fyi/issues/38)
 
@@ -43,7 +43,7 @@ The comparison covers the content of each article. It does not cover the navigat
 
 `npm run check:site` finds 179 broken references in the current Antora site. Most are links to anchors of the 2.1.1 pages, which use the GitHub form of the anchors (`#15-string-type`) while the site has the Asciidoctor form (`#_1_5_string_type`). The others are wrong anchors in the official sources. Both renderers reproduce them, so they are not a migration risk. Since then, `tools/spec-links.js` repairs 172 of them for both sites. The 7 others are wrong links in the official 2.1.1 sources.
 
-The comparison also showed that placeholders such as `<date_from>` were invisible on 36 pages. That is fixed in `antora-playbook.yml`.
+The comparison also showed that placeholders such as `<date_from>` were invisible on 36 pages. That was fixed in `antora-playbook.yml`.
 
 ### Dependencies
 
@@ -79,22 +79,20 @@ The remaining work is what Antora gives for free:
 
 `portal/` renders the 111 pages of the site, not only the 78 of the prototype, and the comparison finds no difference. The missing `preamble` anchor is there because the portal renders the whole page instead of its included part.
 
-## What blocks the removal of Antora
+## Removal of Antora
 
-- The portal passes `npm run compare:portal` in CI: no missing page, article anchor or file under `/ocpi/` and `/api/`, and no new broken reference, compared with the Antora site of the same commit.
-- The source of both sites passes `npm run check:published` and `npm run check:site` in CI: none of these addresses of the base branch is lost, except the removals accepted in `tools/accepted-removals.txt`, and the broken references are those of `tools/known-broken-references.txt`.
+The removal had its own conditions, all met on 2026-12-31:
+
+- The portal has every page, article anchor and file under `/ocpi/` and `/api/` of the Antora site of the same commit, with the same content and no new broken reference.
 - The browser tests pass, diagrams, search and version filter included.
 - The portal builds from a clean clone and from a Git worktree.
-- The findings of `npm audit` have been reviewed. There were 9 on 2026-12-31. Mermaid 13 and the `overrides` of `package.json` (`glob` for OpenAPI Generator CLI, `css-select` and `css-what` for `svgo`) bring them to 0. Remove an override when its parent package asks for a fixed version itself. A weekly workflow reports new findings. `npm audit` does not cover the Mermaid 11.13.0 that the Antora pages load from a CDN: it stays until the switch, or a separate upgrade.
-- The rollback has been tried right after the switch: publish the Antora site by running `deploy-pages.yml` with `site: antora`, then the portal again.
-- The production switch has its own approval: merging the pull request that changes `deploy-pages.yml`. Antora stays in the repository until #38.
+- `npm audit` reports nothing. There were 9 findings: Mermaid 13 and the `overrides` of `package.json` fix them. A weekly workflow reports new ones.
+- The rollback was tried after the switch: the Antora site was published again, then the portal.
 
-## Reproduce
+Without Antora:
 
-```bash
-npm ci && npm run build:site
-npm run build:portal
-npm run compare:portal
-```
-
-The baseline commit is the one that adds this file. To keep a baseline, run `node tools/site-inventory.js create public baseline.json`, then compare a later build with `node tools/site-inventory.js compare baseline.json public`.
+- Pull requests compare the site with the one of the base branch (`npm run check:published`), and its broken links with `tools/known-broken-references.txt` (`npm run check:site`).
+- `tools/generate-pages.js` writes the pages in `.cache/pages/`, without the folder structure and the include syntax of Antora.
+- The attributes of `antora-playbook.yml` are in `portal/src/lib/attributes.ts`, and the styles of the catalogues in `portal/src/styles/catalogue.css`.
+- The site of the last commit with Antora and the first one without it have the same HTML, apart from the name of the style sheet.
+- The way back is an earlier deployment or a revert, as `README.md` describes. Going back to Antora means reverting the commit that removes it.
