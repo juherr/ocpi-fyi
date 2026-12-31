@@ -122,6 +122,24 @@ function validateUpstreamRevisions() {
   equal(revisions.versions['2.3.0'].sources.normative.edition, 2, 'OCPI 2.3.0 normative edition')
 }
 
+// Limits and definitions that the specification corrected after 2.2.1-d2 and in 2.3.0 Edition 2.
+function validateCorrectedLimits(version) {
+  const locations = readYaml(`openapi/ocpi-${version}/locations.yaml`)
+  for (const name of ['Location', 'LocationPatch']) {
+    const { address, state } = schema(locations, name).properties
+    equal([address.maxLength, state.maxLength], [255, 45], `${version} ${name} address and state length`)
+  }
+
+  const cdrs = readYaml(`openapi/ocpi-${version}/shared/schemas/cdrs.yaml`)
+  const { address, state } = schema(cdrs, 'CdrLocation').properties
+  equal([address.maxLength, state.maxLength], [45, 20], `${version} CdrLocation address and state length`)
+  equal(schema(cdrs, 'SignedValue').properties.plain_data.maxLength, 5000, `${version} SignedValue plain_data length`)
+  check(
+    schema(cdrs, 'CdrDimensionType')['x-enumDescriptions'].PARKING_TIME.includes('not requesting power'),
+    `${version} PARKING_TIME must use the corrected definition`
+  )
+}
+
 function validateLocalDecisions() {
   for (const version of ['2.2.1', '2.3.0']) {
     const aggregate = readYaml(`openapi/ocpi-${version}/openapi.yaml`)
@@ -270,6 +288,7 @@ for (const version of ['2.1.1', '2.2.1', '2.3.0']) {
 
 for (const version of ['2.2.1', '2.3.0']) {
   validateCoordinates(version)
+  validateCorrectedLimits(version)
   validateCanonicalSharedSchemas(version)
 }
 

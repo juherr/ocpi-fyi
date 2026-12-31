@@ -94,4 +94,4 @@ components:
         <base64-encoded-credentials-token>` in the Authorization header.
 externalDocs:
   description: OCPI 2.3.0 Edition 2 core specification
-  url: https://github.com/ocpi/ocpi/tree/2.3.0/release/core
+  url: https://github.com/ocpi/ocpi/tree/2.3.0-ed2

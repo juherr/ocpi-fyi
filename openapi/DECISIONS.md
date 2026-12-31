@@ -49,17 +49,19 @@ The pattern checks the ranges of the month, day and time, but not the length of 
 The normative source is the `2.2.1-d2` documentation release from `release-2.2.1-bugfixes`. Edition 2 clarifies the OCPI 2.2.1 specification without changing its protocol requirements.
 
 - `PUT /chargingprofiles/{session_id}/activeprofile` remains available for compatibility. It must not be removed solely to match the official OpenAPI repository.
+- `Location.address` accepts 255 characters, `Location.state` 45 and `SignedValue.plain_data` 5000. The specification corrected these three limits after `2.2.1-d2`, on `release-2.2.1-bugfixes`. `CdrLocation` keeps 45 and 20: the correction did not include it.
 - Command enums remain closed. The open-enum convention introduced by OCPI 2.3.0 does not apply retroactively to OCPI 2.2.1.
 - Latitude uses `maxLength: 11`, and longitude uses `maxLength: 12`. These limits accommodate every value accepted by the normative five-to-seven-decimal patterns, including a sign.
 - Shared location classes and primitive types use their canonical definitions instead of parallel definitions in `shared/common.yaml`.
 
 ## OCPI 2.3.0 Edition 2 decisions
 
-The Edition 2 core release at `2.3.0/release/core` is the primary normative source. The older `release-2.3.0-bugfixes` branch remains a supplementary historical reference.
+The `2.3.0-ed2` tag is the primary normative source. The project also has a `v2.3.0-ed2` tag, from the `2.3.0/release/core` branch: the same core text without the Payments module. The older `release-2.3.0-bugfixes` branch remains a supplementary historical reference.
 
 - `PUT /chargingprofiles/{session_id}/activeprofile` remains available for compatibility.
 - OCPI endpoint URLs are implementation-defined. Payments uses an explicit `/receiver` path segment to distinguish Receiver operations from Provider operations in generated documentation and clients.
-- Payments remains an add-on module. `aggregate.json` excludes `payments.yaml` from the Edition 2 core aggregate while keeping the standalone module available.
+- `CdrLocation` keeps the lengths 45 and 20 for `address` and `state`, although `Location` has 255 and 45. Edition 2 has the same difference.
+- Payments remains an add-on module, although the `2.3.0-ed2` tag includes its chapter. `aggregate.json` excludes `payments.yaml` from the Edition 2 core aggregate while keeping the standalone module available.
 - Invoice Reconciliation follows the normative `+` cardinality for `cdrs`: the array contains at least one item and has no specified upper bound. CKV_OPENAPI_21 must not introduce an arbitrary `maxItems` that would reject valid messages.
 - `CommandType` remains extensible through an unrestricted string branch in addition to the documented command values.
 - Latitude uses `maxLength: 11`, and longitude uses `maxLength: 12`, consistently with the allowed coordinate patterns.
