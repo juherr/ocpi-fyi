@@ -81,8 +81,12 @@ The remaining work is what Antora gives for free:
 
 ## What blocks the removal of Antora
 
-- The complete site, not only its articles, passes `tools/site-inventory.js compare` in CI. The command fails on a missing file and on any reference that is broken in the candidate and not in the Antora site.
-- Search results and the version filter work on the new pages.
+- The portal passes `npm run compare:portal` in CI: no missing page, anchor or file, and no new broken reference, compared with the Antora site of the same commit.
+- The source of both sites passes `npm run check:published` and `npm run check:site` in CI: no address of the base branch is lost, and the broken references are those of `tools/known-broken-references.txt`.
+- The browser tests pass, diagrams, search and version filter included.
+- The portal builds from a clean clone and from a Git worktree.
+- The findings of `npm audit` have been reviewed. On 2026-12-31 there are 9. Seven run during the build only, on reviewed sources: `glob` through OpenAPI Generator CLI, and `svgo` with its dependencies through Astro. The other two have a low severity: `katex` through Mermaid, for formulas that no diagram uses.
+- The rollback has been tried: run the previous workflow again, or revert the workflow change.
 - The production switch has its own approval. The rollback is a revert of the workflow change, since Antora stays in the repository until #38.
 
 ## Reproduce

@@ -19,6 +19,8 @@ on:
       - 'tools/catalogues.js'
       - 'tools/site-output.js'
       - 'tools/site-inventory.js'
+      - 'tools/known-broken-references.txt'
+      - 'tools/accepted-removals.txt'
       - 'tools/build-redoc.js'
       - 'tools/build-openapi-diff.js'
       - 'tools/openapi-diff-config.js'
@@ -46,8 +48,28 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Check the types of the portal
+        run: npm run check:portal
+
       - name: Build documentation and API site
         run: npm run build:site
+
+      - name: Check the links
+        run: npm run check:site
+
+      # Both sites of the pull request have the same source, so a loss in that source shows only against the base branch.
+      - name: Checkout the base branch
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: .baseline
+
+      - name: Build the site of the base branch
+        working-directory: .baseline
+        run: npm ci && npm run build:site
+
+      - name: Check that no published address is lost
+        run: npm run check:published
 
       # The Astro portal is not deployed yet. It has to keep every route, anchor and file of the published site.
       - name: Build the Astro portal

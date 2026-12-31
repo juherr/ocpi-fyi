@@ -22,6 +22,8 @@ document.addEventListener('keydown', ({ key }) => {
 })
 
 if (document.querySelector('[data-catalogue]')) import('./catalogue')
+// Without the script, the page keeps the source of its diagrams.
+if (document.querySelector('pre.mermaid')) import('./diagrams').catch(() => {})
 
 const dialog = document.querySelector<HTMLDialogElement>('.search-dialog')!
 const openButton = document.querySelector<HTMLButtonElement>('.search-open')!

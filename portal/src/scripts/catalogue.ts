@@ -1,6 +1,8 @@
 // Filters for the Library and Services pages. The complete list is in the page, so it stays readable without JavaScript.
-interface Entry {
-  element: HTMLElement
+// While a filter is active, the lists and counts of the complete catalogue (such as "Filtered Views") are hidden.
+export interface Entry {
+  // A featured service has two cards and one audit entry: they are one service.
+  elements: HTMLElement[]
   text: string
   facets: Record<string, string[]>
 }
@@ -10,15 +12,22 @@ const isServices = article.dataset.catalogue === 'services'
 const texts = (root: Element, selector: string) => [...root.querySelectorAll(selector)].map((node) => node.textContent!.trim())
 
 function serviceEntries(): Entry[] {
-  return [...article.querySelectorAll<HTMLElement>('.jh-service-card')].map((element) => ({
-    element,
-    text: element.textContent!.toLowerCase(),
-    facets: {
-      Role: texts(element, '.jh-service-badge--role'),
-      Coverage: texts(element, '.jh-service-badge--coverage'),
-      Category: texts(element, '.jh-service-card__subtitle a')
+  const cards = [...article.querySelectorAll<HTMLElement>('.jh-service-card')]
+  // The title links to the audit entry of the service, so its address identifies the service.
+  const services = Map.groupBy(cards, (card) => card.querySelector('.jh-service-card__title a')!.getAttribute('href')!)
+  return [...services].map(([address, [card, ...others]]) => {
+    const audit = document.getElementById(address.slice(1))
+    const details = audit?.nextElementSibling
+    return {
+      elements: [card, ...others, audit, details].filter((element) => element instanceof HTMLElement),
+      text: card.textContent!.toLowerCase(),
+      facets: {
+        Role: texts(card, '.jh-service-badge--role'),
+        Coverage: texts(card, '.jh-service-badge--coverage'),
+        Category: texts(card, '.jh-service-card__subtitle a')
+      }
     }
-  }))
+  })
 }
 
 function libraryEntries(): Entry[] {
@@ -27,7 +36,7 @@ function libraryEntries(): Entry[] {
     // The inactive libraries have a Language column. The others are under the heading of their technology.
     const inactive = element.children.length === 3
     return {
-      element,
+      elements: [element],
       text: element.textContent!.toLowerCase(),
       facets: { Technology: [inactive ? element.children[1].textContent!.trim() : heading], Activity: [inactive ? 'Inactive' : 'Active'] }
     }
@@ -63,18 +72,23 @@ if (entries.length) {
   const count = document.createElement('output')
   form.append(reset, count)
 
-  const sections = [...new Set(entries.map(({ element }) => element.closest<HTMLElement>('.sect1')!))]
+  const sections = [...article.querySelectorAll<HTMLElement>('.sect1')].map((element) => {
+    const members = entries.filter(({ elements }) => elements.some((entry) => element.contains(entry)))
+    return { element, members, badge: element.querySelector('span.jh-service-badge--count') }
+  })
   const apply = () => {
     const words = query.value.toLowerCase().split(/\s+/).filter(Boolean)
-    let shown = 0
-    for (const { element, text, facets } of entries) {
-      const visible = words.every((word) => text.includes(word)) &&
-        selects.every(({ facet, select }) => !select.value || facets[facet].includes(select.value))
-      element.hidden = !visible
-      if (visible) shown += 1
+    const active = words.length > 0 || selects.some(({ select }) => select.value)
+    const shown = new Set(entries.filter(({ text, facets }) => words.every((word) => text.includes(word)) &&
+      selects.every(({ facet, select }) => !select.value || facets[facet].includes(select.value))))
+    for (const entry of entries) for (const element of entry.elements) element.hidden = !shown.has(entry)
+    for (const { element, members, badge } of sections) {
+      const visible = members.filter((entry) => shown.has(entry)).length
+      element.hidden = active && !visible
+      if (badge) badge.textContent = `${visible} services`
     }
-    for (const section of sections) section.hidden = entries.every(({ element }) => element.hidden || !section.contains(element))
-    count.textContent = `${shown} of ${entries.length} ${isServices ? 'services' : 'libraries'}`
+    const kind = isServices ? 'services' : 'libraries'
+    count.textContent = `${shown.size} of ${entries.length} ${kind}${shown.size ? '' : '. Change or clear the filters to see more.'}`
   }
 
   form.addEventListener('input', apply)
@@ -90,5 +104,5 @@ if (entries.length) {
     setTimeout(() => target.scrollIntoView())
   })
 
-  sections[0].before(form)
+  sections.find(({ members }) => members.length)!.element.before(form)
 }

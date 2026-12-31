@@ -89,13 +89,15 @@ npm run build:site:worktree
 npm run dev:portal      # preview the pages, without the API tools and the search
 npm run build:portal    # complete site in dist/
 npm run compare:portal  # compare dist/ with the Antora site in public/ (npm run build:site)
+npm run check:portal    # check the types
 npm run test:portal     # browser tests on dist/; CHROME_PATH selects another browser than the installed Chrome
 ```
 
 - Astro renders the pages of `antora/components/`, so both sites have the same source. `tools/generate-antora-components.js` stays the only place that writes navigation, catalogues and editorial pages.
 - The routes are those of Antora, with their `.html` extension. `/` redirects to the latest version, and each page has its own address as canonical URL.
 - The version list opens the same page in the other version, or the home of that version when the page does not exist there.
-- The Library and Services pages get filters in the browser. Without JavaScript the complete lists stay visible.
+- The Library and Services pages get filters in the browser. While a filter is active, the static lists and counts of the complete catalogue (`Quick Navigation`, `Filters`, `Filtered Views`) are hidden; a link to one of them clears the filters. Without JavaScript the complete lists stay visible.
+- Mermaid is part of the portal and draws the diagrams in the browser. A diagram that it cannot draw stays readable as text.
 - `SITE_DIR` selects the output folder of the API and search tools (`public` by default).
 - The portal also builds in a Git worktree, without the temporary clone that Antora needs.
 
@@ -178,7 +180,7 @@ Redoc, Swagger UI, and API Diff build from disposable aggregates under `.cache/a
 
 `npm run build:site` builds Antora + Redoc + Swagger UI and then generates the Pagefind index into `public/`.
 
-`.github/workflows/site-build.yml` runs `npm run build:site` on pull requests without deploying, so site-generator updates are exercised before the Pages deployment on `main`. It also builds the Astro portal, compares it with the Antora site and runs its browser tests.
+`.github/workflows/site-build.yml` builds both sites on pull requests without deploying, checks them against each other and against the base branch, so site-generator updates are exercised before the Pages deployment on `main`. It also builds the Astro portal, compares it with the Antora site and runs its browser tests.
 
 ### OpenAPI release assets
 

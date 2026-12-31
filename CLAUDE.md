@@ -26,7 +26,9 @@ Maintenance reminder:
 - `openapi/MAINTENANCE.md` explains when to run each OpenAPI validation, build, audit, and publication command.
 - `openapi/upstream-revisions.yaml` pins the normative and official OpenAPI commits. The site reads the source links and the editions of each version from it.
 - `npm run check:upstream` reports official changes since the last review; `.github/workflows/upstream-revisions.yml` runs it weekly and opens an issue.
-- `npm run check:site` lists the broken links, anchors and files of `public/`. Append `-- <baseline>` to fail only on the references that are not broken in a baseline build or inventory. `tools/site-inventory.js compare` compares two builds, and fails on a missing file or a new broken reference.
+- `npm run check:site` compares the broken links, anchors and files of `public/` with `tools/known-broken-references.txt`. It fails on a new one, and on a repaired one that is still in the list. Append `-- --update` to rewrite the list after a reviewed change, such as an upstream resync.
+- `npm run check:published` fails when `public/` loses a page, an anchor or a file of the base branch, built in `.baseline/`. List an intended removal in `tools/accepted-removals.txt` with its reason.
+- `npm run check:portal` checks the types of `portal/`.
 - `adr/` records the architecture decisions. `portal/` is the Astro site of ADR 0001; it is built and compared with the Antora site on pull requests, and not deployed.
 - `npm run build:portal`, `npm run compare:portal` and `npm run test:portal` build the portal in `dist/`, compare it with `public/` and test it in a browser. `portal/` renders `antora/components/`: change the content in the generator or in `specifications/`, not in the portal.
 - `content/migration/ocpi-<version>.adoc` holds the `Migration` page of each version.
@@ -61,7 +63,7 @@ Maintenance reminder:
 - When customizing the Antora navbar, keep the full default `<header class="header">...` structure in `antora/supplemental-ui/partials/header-content.hbs`.
 - For a working hover dropdown in the default UI, keep the dropdown trigger `href="#"` and place real links inside `.navbar-dropdown`.
 - Keep search UI text in English (for example, placeholder `Search the docs`).
-- `.github/workflows/site-build.yml` runs `npm run build:site` on pull requests without deploying, so site-generator updates are exercised before the Pages deployment on `main`.
+- `.github/workflows/site-build.yml` builds both sites on pull requests without deploying, checks them against each other and against the base branch, so site-generator updates are exercised before the Pages deployment on `main`.
 - OpenAPI release assets are managed by `.github/workflows/openapi-release-draft.yml`.
 - Release workflows attach bundled OpenAPI YAML files and one `openapi-all.zip` source archive to the GitHub release.
 - OpenAPI release assets are created and attached from a manual workflow that also creates the release tag and draft.

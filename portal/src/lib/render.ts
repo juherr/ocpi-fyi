@@ -50,7 +50,8 @@ export async function render({ version, id }: Page) {
   // `partial$` is Antora's syntax. The partial takes the place of the include, and its folder resolves the nested ones.
   const partial = page.match(/^include::partial\$(.+)\[\]$/m)
   const partialPath = partial && path.join(root, 'partials', partial[1])
-  const text = partialPath ? page.replace(partial[0], await readFile(partialPath, 'utf8').then((content) => () => content)) : page
+  const content = partialPath && await readFile(partialPath, 'utf8')
+  const text = content ? page.replace(partial[0], () => content) : page
   // `2.2.1@ocpi::page.adoc` is Antora's address of a page in another version.
   const source = text.replace(/xref:([\d.]+)@ocpi:(?:ROOT)?:/g, 'xref:../$1/')
   const base = '../'.repeat(id.split('/').length - 1)
@@ -69,7 +70,6 @@ export async function render({ version, id }: Page) {
   return {
     html: highlightCode(html),
     headings: headingsOf(html),
-    hasDiagram: html.includes('<pre class="mermaid">'),
     source: page.match(/^:page-upstream-edit-url: (.+)$/m)?.[1]
   }
 }

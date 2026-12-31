@@ -16,10 +16,9 @@ interface Props {
   page: Page
   headings: Heading[]
   source?: string
-  hasDiagram: boolean
 }
 
-const { page, headings, source, hasDiagram } = Astro.props
+const { page, headings, source } = Astro.props
 const version = versions.find(({ id }) => id === page.version)!
 const section = page.id.startsWith('spec/') ? 'Spec' : page.id.startsWith('extensions/') ? 'Extensions' : undefined
 const catalogue = ['library', 'services'].includes(page.id) ? page.id : undefined
@@ -70,12 +69,6 @@ const newest = switchTarget(latest.id, page.id)
       <TableOfContents headings={headings} />
     </div>
     <Footer />
-    {hasDiagram && (
-      <Fragment>
-        <script is:inline src="https://cdn.jsdelivr.net/npm/mermaid@11.13.0/dist/mermaid.min.js" integrity="sha384-tI0sDqjGJcqrQ8e/XKiQGS+ee11v5knTNWx2goxMBxe4DO9U0uKlfxJtYB9ILZ4j" crossorigin="anonymous"></script>
-        <script is:inline>mermaid.initialize({ startOnLoad: true, theme: 'neutral' })</script>
-      </Fragment>
-    )}
     <script>
       import '../scripts/portal'
     </script>

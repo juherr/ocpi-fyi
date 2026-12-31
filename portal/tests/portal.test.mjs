@@ -9,6 +9,7 @@ import { chromium } from 'playwright-core'
 import siteInventory from '../../tools/site-inventory.js'
 
 const SITE = path.resolve('dist')
+const DIAGRAMS = '/ocpi/2.3.0/extensions/mod_autocharge_roaming.html'
 const VERSIONS = ['2.3.0', '2.2.1', '2.2.0', '2.1.1']
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json', '.wasm': 'application/wasm' }
 
@@ -57,15 +58,38 @@ test('every page has the disclaimer, one title, and links to all versions', () =
   }
 })
 
-test('only the pages with a diagram load Mermaid', async () => {
+test('the diagrams are drawn from the files of the site, only on the pages that have some', async () => {
   const page = await browser.newPage()
-  await page.route('https://cdn.jsdelivr.net/**', (route) => route.abort())
-  const requested = []
-  page.on('request', (request) => { if (request.url().includes('mermaid')) requested.push(new URL(page.url()).pathname) })
-  await page.goto(`${origin}/ocpi/2.3.0/spec/types.html`)
-  assert.equal(requested.length, 0)
-  await page.goto(`${origin}/ocpi/2.3.0/extensions/mod_autocharge_roaming.html`)
-  assert.equal(requested.length, 1)
+  const errors = []
+  const scripts = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  page.on('request', (request) => scripts.push(request.url()))
+  await page.goto(`${origin}/ocpi/2.3.0/spec/types.html`, { waitUntil: 'networkidle' })
+  assert.deepEqual(scripts.filter((url) => url.includes('diagrams')), [])
+  await page.goto(`${origin}${DIAGRAMS}`)
+  await page.waitForFunction(() => document.querySelectorAll('pre.mermaid > svg').length === 3)
+  assert.match(await page.locator('pre.mermaid > svg').first().textContent(), /EV Driver/)
+  const { width, height } = await page.locator('pre.mermaid > svg').first().boundingBox()
+  assert.ok(width > 300 && height > 300, `${width} x ${height}`)
+  assert.deepEqual(scripts.filter((url) => !url.startsWith(origin)), [])
+  assert.deepEqual(errors, [])
+  await page.close()
+})
+
+test('a diagram that cannot be drawn stays readable as text', async () => {
+  const page = await browser.newPage()
+  const errors = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.route('**/diagrams*.js', (route) => route.abort())
+  await page.goto(`${origin}${DIAGRAMS}`, { waitUntil: 'networkidle' })
+  assert.match(await page.locator('pre.mermaid').first().innerText(), /participant CPO as CPO System/)
+
+  await page.unroute('**/diagrams*.js')
+  await page.route(`**${DIAGRAMS}`, (route) => route.fulfill({ contentType: 'text/html', body: readFileSync(path.join(SITE, DIAGRAMS), 'utf8').replace('sequenceDiagram', 'not a diagram') }))
+  await page.goto(`${origin}${DIAGRAMS}`)
+  await page.waitForFunction(() => document.querySelectorAll('pre.mermaid > svg').length === 2)
+  assert.match(await page.locator('pre.mermaid').first().innerText(), /not a diagram/)
+  assert.deepEqual(errors, [])
   await page.close()
 })
 
@@ -156,6 +180,9 @@ test('the catalogue filters narrow the list, and a link to a hidden entry clears
   const hubs = await cards.filter({ visible: true }).count()
   assert.ok(hubs > 0 && hubs < total)
   assert.equal(await page.locator('.catalogue-filters output').textContent(), `${hubs} of ${total} services`)
+  // The static lists and counts describe the complete catalogue.
+  assert.deepEqual(await page.locator('.doc h2').filter({ hasText: /Filters|Filtered Views|Quick Navigation/ }).filter({ visible: true }).count(), 0)
+  assert.equal(await page.locator('.doc [id^="service-"]').filter({ visible: true }).count(), hubs)
   await page.evaluate(() => { location.hash = document.querySelector('.sect1[hidden] h2').id })
   await page.waitForFunction(() => !document.querySelector('.jh-service-card[hidden]'))
 
@@ -165,6 +192,35 @@ test('the catalogue filters narrow the list, and a link to a hidden entry clears
   await page.locator('.catalogue-filters button').click()
   await page.waitForFunction(() => !document.querySelector('.doc tr[hidden]'))
   assert.deepEqual(page.errors, [])
+  await page.close()
+})
+
+test('a featured service counts once, and a query without result says so', async () => {
+  const page = await browser.newPage()
+  const route = '/ocpi/2.3.0/services.html'
+  await page.route(`**${route}`, (request) => {
+    const html = readFileSync(path.join(SITE, route), 'utf8')
+    // The generator writes the card of a featured service twice: here, and under its category.
+    const [card] = html.match(/<div class="sidebarblock jh-service-card">.*?(?=<div class="sidebarblock jh-service-card">)/s)
+    return request.fulfill({ contentType: 'text/html', body: html.replace(/(<h2 id="_premium_placement">.*?<div class="sectionbody">)/s, (start) => start + card) })
+  })
+  await page.goto(origin + route)
+  const cards = page.locator('.jh-service-card')
+  const total = await cards.count() - 1
+  const count = page.locator('.catalogue-filters output')
+  assert.equal(await count.textContent(), `${total} of ${total} services`)
+
+  const name = await cards.first().locator('.jh-service-card__title').innerText()
+  await page.locator('.catalogue-filters input').fill(name)
+  assert.equal(await cards.filter({ visible: true }).count(), 2)
+  assert.equal(await count.textContent(), `1 of ${total} services`)
+  assert.equal(await page.locator('span.jh-service-badge--count').filter({ visible: true }).textContent(), '1 services')
+
+  await page.locator('.catalogue-filters input').fill('no such service')
+  assert.match(await count.textContent(), new RegExp(`^0 of ${total} services\\. Change or clear`))
+  assert.equal(await page.locator('.doc .sect1').filter({ visible: true }).count(), 0)
+  await page.locator('.catalogue-filters button').click()
+  await page.waitForFunction(() => !document.querySelector('.doc [hidden]'))
   await page.close()
 })
 

@@ -2,7 +2,7 @@
 
 const assert = require('node:assert/strict')
 const test = require('node:test')
-const { brokenReferences, compareInventories, inventoryPage } = require('./site-inventory')
+const { brokenReferences, compareInventories, compareWithList, inventoryPage, lostAddresses } = require('./site-inventory')
 
 const ROUTE = '/ocpi/2.3.0/spec/types.html'
 
@@ -90,6 +90,16 @@ test('a new broken reference is a difference, even when another one was repaired
   assert.equal(brokenReferences(before).length, brokenReferences(after).length)
   assert.deepEqual(compareInventories(before, after), [{ category: 'broken', route: ROUTE, detail: 'missing file /diagram.svg' }])
   assert.deepEqual(compareInventories(before, before), [])
+})
+
+test('a page, an anchor or a file that is no longer published is lost', () => {
+  const published = site('<h2 id="a">A</h2><h2 id="b">B</h2>', { '/ocpi/2.3.0/old.html': { redirect: '/x.html' } })
+  published.assets.push('/api/2.3.0/openapi.yaml', '/_/css/site.css')
+  const candidate = site('<h2 id="a">Another title</h2>')
+  const lost = [`${ROUTE}#b`, '/ocpi/2.3.0/old.html', '/api/2.3.0/openapi.yaml']
+  assert.deepEqual(lostAddresses(published, candidate), lost)
+  assert.deepEqual(lostAddresses(published, published), [])
+  assert.deepEqual(compareWithList(lost, `# Merged into A\n${ROUTE}#b\n\n/gone.html\n`), { unlisted: lost.slice(1), outdated: ['/gone.html'] })
 })
 
 test('references outside the article are checked', () => {
