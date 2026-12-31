@@ -190,6 +190,20 @@ function validateDateTime(version) {
   }
 }
 
+function validatePartialAndRequired(version) {
+  const { EvsePatch } = readYaml(`openapi/ocpi-${version}/locations.yaml`).components.schemas
+  equal(EvsePatch.properties.connectors.minItems, 1, `${version} EvsePatch.connectors has the cardinality +`)
+
+  // Sessions is the only module whose list requires date_from.
+  const required = './shared/parameters.yaml#/components/parameters/date_from_required'
+  const { parameters } = readYaml(`openapi/ocpi-${version}/shared/parameters.yaml`).components
+  const { date_from_required: dateFrom, date_from: optional } = parameters
+  equal([dateFrom?.name, dateFrom?.in, dateFrom?.required], ['date_from', 'query', true], `${version} date_from_required`)
+  equal(dateFrom.schema, optional.schema, `${version} date_from_required must use the canonical DateTime`)
+  const { get } = readYaml(`openapi/ocpi-${version}/sessions.yaml`).paths['/sessions']
+  check(get.parameters.some((parameter) => parameter.$ref === required), `${version} GET /sessions must require date_from`)
+}
+
 function validateOcpi211() {
   const locations = readYaml('openapi/ocpi-2.1.1/shared/schemas/locations.yaml')
   // Later versions renamed this field to category.
@@ -199,12 +213,42 @@ function validateOcpi211() {
   }
 
   const common = readYaml('openapi/ocpi-2.1.1/shared/common.yaml')
-  for (const [name, file] of [['DateTime', 'types'], ['EnvironmentalImpact', 'locations']]) {
+  for (const [name, file] of [
+    ['DateTime', 'types'],
+    ['EnvironmentalImpact', 'locations'],
+    ['GeoLocation', 'locations'],
+    ['AdditionalGeoLocation', 'locations'],
+    ['Hours', 'locations']
+  ]) {
     equal(
       schema(common, name),
       { $ref: `./schemas/${file}.yaml#/components/schemas/${name}` },
       `2.1.1 ${name} must use its canonical schema`
     )
+  }
+
+  for (const name of ['GeoLocation', 'AdditionalGeoLocation']) {
+    const { latitude, longitude } = schema(locations, name).properties
+    equal([latitude.maxLength, longitude.maxLength], [10, 11], `2.1.1 ${name} coordinate lengths`)
+    equal(latitude.pattern, '^-?[0-9]{1,2}\\.[0-9]{6}$', `2.1.1 ${name} latitude pattern`)
+    equal(longitude.pattern, '^-?[0-9]{1,3}\\.[0-9]{6}$', `2.1.1 ${name} longitude pattern`)
+  }
+  // "Choice: one of two" with regular_hours. Later versions require it.
+  check(!schema(locations, 'Hours').required, '2.1.1 Hours must not require twentyfourseven')
+
+  const sessions = readYaml('openapi/ocpi-2.1.1/sessions.yaml')
+  equal(
+    schema(sessions, 'SessionPatch').properties.start_datetime,
+    schema(sessions, 'Session').properties.start_datetime,
+    '2.1.1 SessionPatch must accept start_datetime'
+  )
+
+  const tokens = readYaml('openapi/ocpi-2.1.1/tokens.yaml')
+  for (const [url, item] of Object.entries(tokens.paths)) {
+    for (const method of ['get', 'put', 'patch', 'post']) {
+      const names = (item[method]?.parameters ?? []).map((parameter) => parameter.name)
+      equal(names.includes('type'), url.endsWith('/authorize') && method === 'post', `2.1.1 type query of ${method} ${url}`)
+    }
   }
 
   const tariffs = readYaml('openapi/ocpi-2.1.1/tariffs.yaml')
@@ -221,6 +265,7 @@ function validateOcpi211() {
 
 for (const version of ['2.1.1', '2.2.1', '2.3.0']) {
   validateDateTime(version)
+  validatePartialAndRequired(version)
 }
 
 for (const version of ['2.2.1', '2.3.0']) {

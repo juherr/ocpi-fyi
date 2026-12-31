@@ -77,41 +77,9 @@ components:
           description: Text to be displayed to an end user. No markup, HTML etc. allowed.
       additionalProperties: true
     GeoLocation:
-      type: object
-      description: Geographic coordinates (WGS 84).
-      required:
-        - latitude
-        - longitude
-      properties:
-        latitude:
-          type: string
-          maxLength: 10
-          description: Latitude in decimal degree (e.g. "50.770774").
-          pattern: ^-?[0-9]{1,2}\.[0-9]{1,8}$
-        longitude:
-          type: string
-          maxLength: 11
-          description: Longitude in decimal degree (e.g. "-126.104965").
-          pattern: ^-?[0-9]{1,3}\.[0-9]{1,8}$
-      additionalProperties: true
+      $ref: ./schemas/locations.yaml#/components/schemas/GeoLocation
     AdditionalGeoLocation:
-      type: object
-      description: An additional geographic location with an optional human-readable name.
-      required:
-        - latitude
-        - longitude
-      properties:
-        latitude:
-          type: string
-          maxLength: 10
-          description: Latitude in decimal degree.
-        longitude:
-          type: string
-          maxLength: 11
-          description: Longitude in decimal degree.
-        name:
-          $ref: "#/components/schemas/DisplayText"
-      additionalProperties: true
+      $ref: ./schemas/locations.yaml#/components/schemas/AdditionalGeoLocation
     BusinessDetails:
       type: object
       description: Details of an operator, owner, or suboperator.
@@ -162,33 +130,7 @@ components:
           description: Height of the full-scale image.
       additionalProperties: true
     Hours:
-      type: object
-      description: Opening and access hours.
-      required:
-        - twentyfourseven
-      properties:
-        twentyfourseven:
-          type: boolean
-          description: True to represent 24/7, with the exception of the optional
-            exceptional_openings/closings.
-        regular_hours:
-          type: array
-          items:
-            $ref: "#/components/schemas/RegularHours"
-          description: Regular hours, weekday-based. Only to be used if twentyfourseven is
-            false.
-        exceptional_openings:
-          type: array
-          items:
-            $ref: "#/components/schemas/ExceptionalPeriod"
-          description: Exceptions for specified calendar dates when the EVSE is operating.
-        exceptional_closings:
-          type: array
-          items:
-            $ref: "#/components/schemas/ExceptionalPeriod"
-          description: Exceptions for specified calendar dates when the EVSE is not
-            operating.
-      additionalProperties: true
+      $ref: ./schemas/locations.yaml#/components/schemas/Hours
     RegularHours:
       type: object
       description: Regular recurring operation or access hours.

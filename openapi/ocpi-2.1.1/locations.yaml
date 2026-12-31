@@ -704,6 +704,7 @@ components:
             $ref: "#/components/schemas/Capability"
         connectors:
           type: array
+          minItems: 1
           items:
             $ref: "#/components/schemas/Connector"
         floor_level:
