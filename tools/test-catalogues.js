@@ -2,7 +2,7 @@
 
 const assert = require('node:assert/strict')
 const test = require('node:test')
-const { librariesForVersion, parseLibraries, parseServices, readLibraries, readServices } = require('./catalogues')
+const { librariesForVersion, parseLibraries, parseServices, readLibraries, readServices, servicesForVersion } = require('./catalogues')
 
 const library = {
   name: 'org/repo',
@@ -46,5 +46,18 @@ test('malformed and duplicate services are refused', () => {
   assert.throws(parse(SERVICE, SERVICE), /duplicate Acme/)
   assert.throws(parse(SERVICE.replace('Roaming Hub', 'Roaming')), /unknown category/)
   assert.throws(parse(SERVICE.replace('2026-02-12', 'February')), /last_verified_date/)
+  assert.throws(parse(SERVICE.replace('2.2.1', '2.2.2')), /unknown OCPI version 2\.2\.2/)
+  assert.throws(parse(SERVICE.replace('2.2.1', '2.2.1|Unknown')), /unknown OCPI version Unknown/)
+  assert.throws(parse(SERVICE.replace('2.2.1', '')), /ocpi_versions must list versions or be Unknown/)
   assert.throws(parse(SERVICE.replace(',yes', '')), /14 cells instead of 15/)
+})
+
+test('a service appears in the versions that it declares, and 2.2 means 2.2.0', () => {
+  const versions = (row) => ['2.3.0', '2.2.1', '2.2.0', '2.1.1']
+    .filter((version) => servicesForVersion(parseServices(`${HEADER}\n${row}`), version).length)
+  assert.deepEqual(versions(SERVICE.replace('2.2.1', '2.1.1|2.2')), ['2.2.0', '2.1.1'])
+  assert.deepEqual(parseServices(`${HEADER}\n${SERVICE.replace('2.2.1', '2.2|2.2.0')}`)[0].ocpiVersions, ['2.2.0'])
+  assert.deepEqual(versions(SERVICE.replace('2.2.1', 'Unknown')), ['2.3.0', '2.2.1', '2.2.0', '2.1.1'])
+  assert.deepEqual(versions(SERVICE.replace(',all,', ',2.2.1,')), ['2.2.1'])
+  assert.deepEqual(versions(SERVICE.replace(',yes', ',no')), [])
 })

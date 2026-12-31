@@ -1,7 +1,7 @@
 const fs = require('fs')
 const path = require('path')
 const YAML = require('yaml')
-const { SERVICE_CATEGORY_ORDER, librariesForVersion, readLibraries, readServices } = require('./catalogues')
+const { SERVICE_CATEGORY_ORDER, librariesForVersion, readLibraries, readServices, servicesForVersion } = require('./catalogues')
 const { OPENAPI_DIFF_BASELINES } = require('./openapi-diff-config')
 
 const ROOT_DIR = process.cwd()
@@ -287,31 +287,8 @@ function getCommunityEditUrl(fileName) {
   return `https://github.com/juherr/ocpi-fyi/blob/main/specifications/community/${fileName}`
 }
 
-function serviceMatchesCatalogVersion(service, version) {
-  if (!service.catalogVersions.length) {
-    return true
-  }
-  if (service.catalogVersions.some((entry) => entry.toLowerCase() === 'all')) {
-    return true
-  }
-  return service.catalogVersions.includes(version)
-}
-
-function serviceMatchesOcpiVersion(service, version) {
-  if (!service.ocpiVersions || service.ocpiVersions === 'Unknown') {
-    return true
-  }
-
-  const declaredVersions = service.ocpiVersions
-    .split(',')
-    .map((entry) => entry.trim())
-    .filter(Boolean)
-
-  return declaredVersions.includes(version)
-}
-
 function hasKnownOcpiVersion(service) {
-  return service.ocpiVersions !== 'Unknown'
+  return service.ocpiVersions.length > 0
 }
 
 function isPremiumService(service) {
@@ -424,15 +401,7 @@ function badgeForVersion(version) {
 }
 
 function versionBadges(ocpiVersions) {
-  if (!ocpiVersions || ocpiVersions === 'Unknown') {
-    return badgeForVersion('Unknown')
-  }
-  return ocpiVersions
-    .split(',')
-    .map((part) => part.trim())
-    .filter(Boolean)
-    .map((version) => badgeForVersion(version))
-    .join(' ')
+  return (ocpiVersions.length ? ocpiVersions : ['Unknown']).map((version) => badgeForVersion(version)).join(' ')
 }
 
 function roleBadges(roles) {
@@ -555,18 +524,12 @@ function serviceNotesCell(service) {
 }
 
 function servicesPageContent(version) {
-  const services = readServices()
-    .filter((service) => service.active)
-    .filter((service) => serviceMatchesCatalogVersion(service, version))
-    .filter((service) => serviceMatchesOcpiVersion(service, version))
-    .sort(compareServices)
+  const services = servicesForVersion(readServices(), version).sort(compareServices)
   const premiumServices = services.filter(isPremiumService)
 
   const byRegion = servicesByValue(services, (service) => [service.geographicCoverage || 'Unknown'])
   const byRole = servicesByValue(services, (service) => service.rolesSupported.length ? service.rolesSupported : ['Unknown'])
-  const byVersion = servicesByValue(services, (service) => service.ocpiVersions === 'Unknown'
-    ? ['Unknown']
-    : service.ocpiVersions.split(',').map((part) => part.trim()).filter(Boolean))
+  const byVersion = servicesByValue(services, (service) => service.ocpiVersions.length ? service.ocpiVersions : ['Unknown'])
   const byCategory = servicesByValue(services, (service) => [service.category])
 
   const lines = [

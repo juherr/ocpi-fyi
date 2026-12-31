@@ -31,6 +31,8 @@ const SERVICE_REQUIRED_COLUMNS = [
   'active',
 ]
 const CATALOGUE_VERSIONS = ['2.3.0', '2.2.1', '2.2.0', '2.1.1']
+// Vendors write 2.2 for the release that the site publishes as 2.2.0.
+const OCPI_VERSION_ALIASES = { '2.2': '2.2.0' }
 const LIBRARY_FIELDS = ['name', 'url', 'technology', 'activity', 'notes', 'versions']
 const LIBRARY_ACTIVITIES = ['Active', 'Inactive']
 const LIBRARY_STATUSES = ['Supported', 'Partial', 'Planned']
@@ -101,12 +103,8 @@ function splitMultiValue(value) {
     .filter(Boolean)
 }
 
-function formatMultiValue(value) {
-  const parts = splitMultiValue(value)
-  if (!parts.length) {
-    return 'Unknown'
-  }
-  return parts.join(', ')
+function normalizeOcpiVersions(value) {
+  return [...new Set(splitMultiValue(value).map((version) => OCPI_VERSION_ALIASES[version] || version))]
 }
 
 function toYesNo(value) {
@@ -173,6 +171,11 @@ function validateService(record) {
   for (const version of splitMultiValue(record.catalog_versions)) {
     if (version !== 'all' && !CATALOGUE_VERSIONS.includes(version)) problems.push(`${label}: unknown catalog version ${version}`)
   }
+  const ocpiVersions = normalizeOcpiVersions(record.ocpi_versions)
+  if (!ocpiVersions.length && record.ocpi_versions !== 'Unknown') problems.push(`${label}: ocpi_versions must list versions or be Unknown`)
+  for (const version of ocpiVersions) {
+    if (!CATALOGUE_VERSIONS.includes(version)) problems.push(`${label}: unknown OCPI version ${version}`)
+  }
   for (const url of [record.website_url, record.product_url, ...splitMultiValue(record.source_urls)]) {
     if (url && url !== 'Unknown' && !isHttpsUrl(url)) problems.push(`${label}: ${url} must be an https URL`)
   }
@@ -200,7 +203,7 @@ function parseServices(content) {
       websiteUrl: record.website_url,
       productUrl: record.product_url,
       catalogVersions: splitMultiValue(record.catalog_versions),
-      ocpiVersions: formatMultiValue(record.ocpi_versions),
+      ocpiVersions: normalizeOcpiVersions(record.ocpi_versions),
       rolesSupported: splitMultiValue(record.roles_supported),
       geographicCoverage: record.geographic_coverage || 'Unknown',
       targetCustomers: splitMultiValue(record.target_customers),
@@ -216,6 +219,14 @@ function parseServices(content) {
   return services
 }
 
+// A service with unknown OCPI versions stays visible: its page says that they are unknown.
+function servicesForVersion(services, version) {
+  return services.filter(({ active, catalogVersions, ocpiVersions }) =>
+    active &&
+    (!catalogVersions.length || catalogVersions.includes('all') || catalogVersions.includes(version)) &&
+    (!ocpiVersions.length || ocpiVersions.includes(version)))
+}
+
 function readLibraries() {
   return parseLibraries(fs.readFileSync(path.join(DATA_DIR, 'libraries.json'), 'utf8'))
 }
@@ -224,4 +235,4 @@ function readServices() {
   return parseServices(fs.readFileSync(path.join(DATA_DIR, 'services.csv'), 'utf8'))
 }
 
-module.exports = { SERVICE_CATEGORY_ORDER, librariesForVersion, parseLibraries, parseServices, readLibraries, readServices }
+module.exports = { SERVICE_CATEGORY_ORDER, librariesForVersion, parseLibraries, parseServices, readLibraries, readServices, servicesForVersion }
