@@ -1,6 +1,6 @@
 # ocpi.fyi
 
-Multi-version Antora documentation site for OCPI specifications.
+Multi-version documentation site for OCPI specifications.
 
 This repository mirrors official OCPI release branches into versioned folders under `specifications/`, keeps upstream Git history, and publishes a single documentation website with version switching.
 
@@ -11,7 +11,7 @@ This repository mirrors official OCPI release branches into versioned folders un
 - Import OCPI versions from `https://github.com/ocpi/ocpi`
 - Keep one folder per version: `specifications/ocpi-x.y.z`
 - Preserve history for each imported version (for future sync)
-- Generate a multi-version Antora site
+- Generate a multi-version static site with Astro
 - Deploy automatically to GitHub Pages
 - Serve the site on `ocpi.fyi`
 
@@ -81,9 +81,9 @@ Conductor workspaces use a Git worktree, which Antora cannot consume directly as
 npm run build:site:worktree
 ```
 
-## Astro portal (preview)
+## Astro portal
 
-`portal/` is the Astro site that will replace Antora ([ADR 0001](adr/0001-render-specifications-with-astro-and-asciidoctor.md)). It is not deployed: `ocpi.fyi` still comes from Antora until the switch is approved separately (#38).
+`portal/` is the Astro site published on `ocpi.fyi` ([ADR 0001](adr/0001-render-specifications-with-astro-and-asciidoctor.md)). The Antora site is still built on pull requests, as the reference of the comparison and as the way back, until #38 removes it.
 
 ```bash
 npm run dev:portal      # preview the pages, without the API tools and the search
@@ -142,7 +142,7 @@ npm run build:search
 - `content/migration/ocpi-<version>.adoc` is the source of the `Migration` page of each version.
 - The official guides have no license notice, so the pages link to them and do not copy them.
 - `npm run check:upstream` tells when an official source or tag changed. See `openapi/MAINTENANCE.md`.
-- `.github/workflows/npm-audit.yml` runs `npm audit` every Monday and reports the findings in one issue. It covers the npm packages only: the Antora footer loads Mermaid from a CDN, at the version set in `antora/supplemental-ui/partials/footer-content.hbs`, until the switch to the portal.
+- `.github/workflows/npm-audit.yml` runs `npm audit` every Monday and reports the findings in one issue. It covers the npm packages only: the Antora footer loads Mermaid from a CDN, at the version set in `antora/supplemental-ui/partials/footer-content.hbs`. The published portal has its own Mermaid, from npm.
 
 ## OpenAPI and API Reference
 
@@ -194,9 +194,14 @@ Redoc, Swagger UI, and API Diff build from disposable aggregates under `.cache/a
 
 ### GitHub Pages
 
-- Build Antora in CI
-- Upload `public/` as Pages artifact
-- Deploy with `actions/deploy-pages`
+`.github/workflows/deploy-pages.yml` builds the portal on each push to `main` and deploys `dist/` with `actions/deploy-pages`.
+
+To go back to the Antora site:
+
+1. In **Actions > Deploy Site > Run workflow**, select `antora`, or run `gh workflow run deploy-pages.yml -f site=antora`. This needs no commit.
+2. Set `DEFAULT_SITE: antora` in the workflow. Without this change, the next push to `main` publishes the portal again.
+
+Both sites have the same addresses, so no link is lost in either direction. Run the workflow with `portal` to publish the portal again.
 
 ## Notes
 

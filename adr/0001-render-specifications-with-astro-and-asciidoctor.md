@@ -86,8 +86,8 @@ The remaining work is what Antora gives for free:
 - The browser tests pass, diagrams, search and version filter included.
 - The portal builds from a clean clone and from a Git worktree.
 - The findings of `npm audit` have been reviewed. There were 9 on 2026-12-31. Mermaid 13 and the `overrides` of `package.json` (`glob` for OpenAPI Generator CLI, `css-select` and `css-what` for `svgo`) bring them to 0. Remove an override when its parent package asks for a fixed version itself. A weekly workflow reports new findings. `npm audit` does not cover the Mermaid 11.13.0 that the Antora pages load from a CDN: it stays until the switch, or a separate upgrade.
-- The rollback has been tried: run the previous workflow again, or revert the workflow change.
-- The production switch has its own approval. The rollback is a revert of the workflow change, since Antora stays in the repository until #38.
+- The rollback has been tried right after the switch: publish the Antora site by running `deploy-pages.yml` with `site: antora`, then the portal again.
+- The production switch has its own approval: merging the pull request that changes `deploy-pages.yml`. Antora stays in the repository until #38.
 
 ## Reproduce
 
