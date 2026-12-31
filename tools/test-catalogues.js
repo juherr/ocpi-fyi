@@ -29,6 +29,8 @@ test('a library appears only in its versions, with the status of each version', 
 
 test('malformed and duplicate libraries are refused', () => {
   const parse = (...entries) => () => parseLibraries(JSON.stringify(entries))
+  assert.throws(() => parseLibraries('{}'), /the root must be an array/)
+  assert.throws(parse(library, null), /entry 2 must be an object/)
   assert.throws(parse(library, library), /duplicate/)
   assert.doesNotThrow(parse(library, { ...library, technology: 'Go' }))
   assert.throws(parse({ ...library, activity: 'Dormant' }), /activity/)

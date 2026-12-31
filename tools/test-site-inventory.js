@@ -25,6 +25,7 @@ test('the same content with another markup has no difference', () => {
 test('each kind of loss has its category', () => {
   assert.deepEqual(categories('<h2 id="a">Title</h2>', '<h2>Title</h2>'), ['anchor'])
   assert.deepEqual(categories('<a href="/a.html">t</a>', '<a href="/b.html">t</a>'), ['links'])
+  assert.deepEqual(categories('<a href="/a.html?q=a">t</a>', '<a href="/a.html?q=b">t</a>'), ['links'])
   assert.deepEqual(categories('<pre>a  b</pre>', '<pre>a b</pre>'), ['code'])
   assert.deepEqual(categories('<pre>  a</pre>', '<pre>a</pre>'), ['code'])
   assert.deepEqual(categories('<h2>Title</h2>', '<h3>Title</h3>'), ['headings'])
@@ -50,6 +51,7 @@ test('a changed source link or redirect target is a difference', () => {
   const redirect = (url) => `<meta http-equiv="refresh" content="0; url=${url}">`
   assert.deepEqual(compare(edit('https://example.org/a'), edit('https://example.org/b')), ['source'])
   assert.deepEqual(compare(redirect('a.html'), redirect('b.html')), ['redirect'])
+  assert.deepEqual(compare('<h2 id="a">A</h2>', redirect('b.html')), ['redirect'])
 })
 
 test('broken references are missing files and missing anchors', () => {
@@ -59,6 +61,12 @@ test('broken references are missing files and missing anchors', () => {
     `${ROUTE}: missing anchor ${ROUTE}#gone`,
     `${ROUTE}: missing file /ocpi/2.3.0/spec/gone.html`
   ])
+})
+
+test('a reference keeps its whole fragment, and its query is not part of the file', () => {
+  const inventory = site('<a href="#a%23b">a</a><a href="/x.html?q=1">b</a><p id="a#b"></p>')
+  inventory.assets.push('/x.html')
+  assert.deepEqual(brokenReferences(inventory), [])
 })
 
 test('a redirect page records its target', () => {

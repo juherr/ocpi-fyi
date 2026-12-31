@@ -130,6 +130,9 @@ function findDuplicates(keys) {
 
 function parseLibraries(content) {
   const libraries = JSON.parse(content)
+  assertValid('data/libraries.json', Array.isArray(libraries) ? [] : ['the root must be an array'])
+  assertValid('data/libraries.json', libraries.flatMap((library, index) =>
+    library && typeof library === 'object' && !Array.isArray(library) ? [] : [`entry ${index + 1} must be an object`]))
   const problems = []
   for (const library of libraries) {
     const label = `${library.name} (${library.technology})`

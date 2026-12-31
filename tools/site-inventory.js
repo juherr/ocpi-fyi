@@ -27,7 +27,7 @@ function resolveUrl(value, route) {
   try {
     const url = new URL(value, ORIGIN + route)
     if (url.origin !== ORIGIN) return url.href
-    return decodeURIComponent(url.pathname.replace(/\/$/, '/index.html') + url.hash)
+    return decodeURIComponent(url.pathname.replace(/\/$/, '/index.html') + url.search + url.hash)
   } catch {
     return `invalid:${value}`
   }
@@ -111,7 +111,7 @@ function brokenReferences({ pages, assets }) {
   for (const [route, page] of Object.entries(pages)) {
     for (const reference of new Set([...(page.links || []), ...(page.images || []), ...(page.redirect ? [page.redirect] : [])])) {
       if (!reference.startsWith('/')) continue
-      const [target, anchor] = reference.split('#')
+      const [, target, anchor] = reference.match(/^([^?#]*)(?:\?[^#]*)?(?:#(.*))?$/s)
       if (!files.has(target)) broken.push(`${route}: missing file ${target}`)
       else if (anchor && pages[target]?.anchors && !pages[target].anchors.includes(anchor)) {
         broken.push(`${route}: missing anchor ${reference}`)
@@ -133,7 +133,11 @@ function compareInventories(baseline, candidate, routes = Object.keys(baseline.p
       continue
     }
     if (before.redirect !== after.redirect) add('redirect', route, `${before.redirect} -> ${after.redirect}`)
-    if (!before.anchors) continue
+    // A redirect or a generated application has no content to compare.
+    if (!before.anchors || !after.anchors) {
+      if (before.anchors && !after.redirect) add('text', route, 'no content')
+      continue
+    }
     const missing = before.contentAnchors.filter((anchor) => !after.contentAnchors.includes(anchor))
     if (missing.length) add('anchor', route, `${missing.length} missing: ${missing.slice(0, 5).join(', ')}`)
     if (before.source !== after.source) add('source', route, `${before.source} -> ${after.source}`)
