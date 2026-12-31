@@ -10,8 +10,7 @@ This guide explains when and how to use the repository's OpenAPI maintenance too
 | Checking a work in progress | `npm run validate:openapi -- --changed` | Validates only the OCPI versions affected relative to `origin/main`, including staged and unstaged changes. |
 | Finishing any OpenAPI change | `npm run validate:openapi` | Validates every maintained version and every shared component document. |
 | Checking repository-specific choices | `npm run test:openapi-invariants` | Checks canonical references, licenses, enum descriptions, compatibility routes, add-on exclusions, coordinate constraints, and pinned upstream revisions. |
-| Building outside a Git worktree | `npm run build:site` | Builds Antora, Redoc, API diffs, Swagger UI, and Pagefind directly. |
-| Building in a Conductor workspace | `npm run build:site:worktree` | Builds from a temporary standalone clone because Antora cannot use the worktree's `.git` pointer as a local content source. |
+| Building the site | `npm run build:portal` | Builds the pages, Redoc, API diffs, Swagger UI, and Pagefind in `dist/`. |
 | Looking for official changes | `npm run check:upstream` | Compares the pinned revisions and the reviewed tags with the official repositories. Exit code 1 means that something changed. |
 | Preparing to commit or push | `npm run check:github` | Reports the current branch, upstream state, remote delta, worktree state, and pull request. |
 | Publishing a committed branch | `npm run publish:pr -- --title "..." --body-file <path>` | Pushes the branch, waits for GitHub consistency, verifies that it is ahead of `main`, and creates the pull request with bounded retries. |
@@ -22,10 +21,10 @@ The validation command uses up to four workers and prints one summary per OCPI v
 
 The tracked `openapi/ocpi-x.y.z/openapi.yaml` files are canonical aggregates. Validation checks their semantic content with `generate-root-openapi.js --check` and never rewrites them.
 
-Redoc, Swagger UI, and API Diff generate disposable aggregates under `public/api/.cache/aggregates`. Use `--output <path>` when another tool needs an isolated aggregate:
+Redoc, Swagger UI, and API Diff generate disposable aggregates under `.cache/api`. Use `--output <path>` when another tool needs an isolated aggregate:
 
 ```bash
-node tools/generate-root-openapi.js 2.3.0 --output public/api/.cache/aggregates/ocpi-2.3.0/openapi.yaml
+node tools/generate-root-openapi.js 2.3.0 --output .cache/api/ocpi-2.3.0/openapi.yaml
 ```
 
 Run the explicit generator without `--output` only when you intend to update a tracked aggregate. Review that diff before committing it.
@@ -67,7 +66,7 @@ When adding a version:
 3. Add a version-specific section to `DECISIONS.md`.
 4. Extend the invariant test when the version has intentional routes, open enums, add-on modules, or other compatibility choices.
 5. Add or update `aggregate.json` when the core aggregate must exclude add-on modules.
-6. Run the full validation and worktree-aware site build.
+6. Run the full validation and the site build.
 
 ## Maintain tool versions
 
@@ -75,13 +74,11 @@ Redocly, Spectral, OpenAPI Generator CLI, and OpenAPI Changes are exact developm
 
 Update tools intentionally with `npm install --save-dev --save-exact`, commit the resulting lockfile, and run `npm ci` before validation. Do not replace local commands with `npx --yes` because that can execute an unreviewed tool release.
 
-Antora 3.2 accepts the patched `js-yaml` range, so `npm audit` no longer reports it. For findings that remain in transitive dependencies, do not force a breaking downgrade or an unsupported dependency override; reassess them when the parent package accepts the patched range.
+For findings that remain in transitive dependencies, do not force a breaking downgrade or an unsupported dependency override; reassess them when the parent package accepts the patched range.
 
 ## Use the Conductor integration
 
-The shared `.conductor/settings.toml` exposes OpenAPI validation and the worktree-aware site build. Conductor applies shared repository settings after they are merged into the remote default branch.
-
-The worktree build reuses the workspace's `node_modules` only when it matches the current package metadata. Otherwise, it runs `npm ci` inside the temporary clone. Set `KEEP_WORKTREE_BUILD=1` when troubleshooting to retain that clone after the build.
+The shared `.conductor/settings.toml` exposes OpenAPI validation and the site build. Conductor applies shared repository settings after they are merged into the remote default branch.
 
 Serena indexes YAML only for the routine OpenAPI workflow. The imported normative sources contain a few Perl release scripts, but OpenAPI maintenance does not inspect or execute them and therefore does not require a Perl language server.
 

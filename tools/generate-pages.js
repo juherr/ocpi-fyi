@@ -7,7 +7,7 @@ const { anchorBlock, createGithubSlugger, indexAnchors, qualifyReferences } = re
 
 const ROOT_DIR = process.cwd()
 const SPECIFICATIONS_DIR = path.join(ROOT_DIR, 'specifications')
-const OUTPUT_ROOT = path.join(ROOT_DIR, 'antora', 'components')
+const OUTPUT_ROOT = path.join(ROOT_DIR, '.cache', 'pages')
 const OPENAPI_ROOT_DIR = path.join(ROOT_DIR, 'openapi')
 const UPSTREAM_REVISIONS_PATH = path.join(OPENAPI_ROOT_DIR, 'upstream-revisions.yaml')
 const MIGRATION_CONTENT_DIR = path.join(ROOT_DIR, 'content', 'migration')
@@ -675,21 +675,8 @@ function writeFile(filePath, content) {
   fs.writeFileSync(filePath, content, 'utf8')
 }
 
-function writeAntoraDescriptor(componentDir, version) {
-  const antoraYmlPath = path.join(componentDir, 'antora.yml')
-  const replacementVersion = DEPRECATED_VERSIONS[version]
-  const displayVersion = replacementVersion ? `${version} (deprecated)` : version
-  const prereleaseLine = replacementVersion ? 'prerelease: true\n' : ''
-  writeFile(
-    antoraYmlPath,
-    `name: ocpi
-title: OCPI
-version: ${version}
-display_version: ${displayVersion}
-${prereleaseLine}nav:
-  - modules/ROOT/nav.adoc
-`
-  )
+function writeVersionDescriptor(versionRoot, version) {
+  writeFile(path.join(versionRoot, 'version.json'), `${JSON.stringify({ deprecated: version in DEPRECATED_VERSIONS })}\n`)
 }
 
 function deprecatedNotice(version) {
@@ -971,12 +958,11 @@ ${apiSection}
   )
 }
 
-function generateComponentPages(componentDir, version, asciidocFiles, communityFiles = []) {
-  const moduleRoot = path.join(componentDir, 'modules', 'ROOT')
-  const pagesDir = path.join(moduleRoot, 'pages')
+function generateVersionPages(versionRoot, version, asciidocFiles, communityFiles = []) {
+  const pagesDir = path.join(versionRoot, 'pages')
   const specPagesDir = path.join(pagesDir, 'spec')
   const extensionsPagesDir = path.join(pagesDir, 'extensions')
-  const partialsSourceDir = path.join(moduleRoot, 'partials', 'src')
+  const partialsSourceDir = path.join(versionRoot, 'partials')
 
   ensureDir(specPagesDir)
   ensureDir(partialsSourceDir)
@@ -1005,7 +991,7 @@ function generateComponentPages(componentDir, version, asciidocFiles, communityF
       `= ${title}
 ${editHeader ? `${editHeader}\n` : ''}
 
-include::partial$src/${partialName}[]
+include::partials/${partialName}[]
 `
     )
 
@@ -1031,7 +1017,7 @@ include::partial$src/${partialName}[]
 :page-community-extension: true
 :page-upstream-edit-url: ${editUrl}
 
-include::partial$src/community/${wrapperName}[]
+include::partials/community/${wrapperName}[]
 `
       )
 
@@ -1047,12 +1033,11 @@ include::partial$src/community/${wrapperName}[]
   navLines.push('* xref:sponsor.adoc[Sponsor]')
   navLines.push('* xref:about.adoc[About]')
 
-  writeFile(path.join(moduleRoot, 'nav.adoc'), `${navLines.join('\n')}\n`)
+  writeFile(path.join(versionRoot, 'nav.adoc'), `${navLines.join('\n')}\n`)
 }
 
-function generateFallbackComponent(componentDir, version) {
-  const moduleRoot = path.join(componentDir, 'modules', 'ROOT')
-  const pagesDir = path.join(moduleRoot, 'pages')
+function generateFallbackVersion(versionRoot, version) {
+  const pagesDir = path.join(versionRoot, 'pages')
 
   ensureDir(pagesDir)
 
@@ -1065,26 +1050,25 @@ function generateFallbackComponent(componentDir, version) {
   writeSponsorPage(pagesDir)
   writeAboutPage(pagesDir)
 
-  writeFile(path.join(moduleRoot, 'nav.adoc'), '* xref:index.adoc[Home]\n* xref:library.adoc[Library]\n* xref:services.adoc[Services]\n* xref:api-diff.adoc[API Diff]\n* xref:migration.adoc[Migration]\n* xref:community.adoc[Community]\n* xref:sponsor.adoc[Sponsor]\n* xref:about.adoc[About]\n')
+  writeFile(path.join(versionRoot, 'nav.adoc'), '* xref:index.adoc[Home]\n* xref:library.adoc[Library]\n* xref:services.adoc[Services]\n* xref:api-diff.adoc[API Diff]\n* xref:migration.adoc[Migration]\n* xref:community.adoc[Community]\n* xref:sponsor.adoc[Sponsor]\n* xref:about.adoc[About]\n')
 }
 
 function syncVersion(versionInfo) {
   const { folderName, version, sourceDir } = versionInfo
-  const componentDir = path.join(OUTPUT_ROOT, folderName)
-  const moduleRoot = path.join(componentDir, 'modules', 'ROOT')
-  const partialsSourceDir = path.join(moduleRoot, 'partials', 'src')
+  const versionRoot = path.join(OUTPUT_ROOT, folderName)
+  const partialsSourceDir = path.join(versionRoot, 'partials')
 
   const docFiles = listRootDocFiles(sourceDir)
   const communityFiles = COMMUNITY_VERSIONS.has(version) ? listCommunityDocFiles() : []
 
-  if (fileExists(componentDir)) {
-    fs.rmSync(componentDir, { recursive: true, force: true })
+  if (fileExists(versionRoot)) {
+    fs.rmSync(versionRoot, { recursive: true, force: true })
   }
 
-  writeAntoraDescriptor(componentDir, version)
+  writeVersionDescriptor(versionRoot, version)
 
   if (!docFiles.length) {
-    generateFallbackComponent(componentDir, version)
+    generateFallbackVersion(versionRoot, version)
     return {
       folderName,
       version,
@@ -1093,7 +1077,7 @@ function syncVersion(versionInfo) {
     }
   }
 
-  generateComponentPages(componentDir, version, docFiles, communityFiles)
+  generateVersionPages(versionRoot, version, docFiles, communityFiles)
 
   const sources = Object.fromEntries(docFiles.map((fileName) => [fileName, fs.readFileSync(path.join(sourceDir, fileName), 'utf8')]))
   const anchorsByFile = indexAnchors(sources)
@@ -1118,8 +1102,8 @@ function syncVersion(versionInfo) {
   }
 
   copyDirRecursive(path.join(sourceDir, 'examples'), path.join(partialsSourceDir, 'examples'))
-  copyDirRecursive(path.join(sourceDir, 'images'), path.join(moduleRoot, 'images', 'images'))
-  copyDirRecursive(path.join(sourceDir, 'data'), path.join(moduleRoot, 'images', 'data'))
+  copyDirRecursive(path.join(sourceDir, 'images'), path.join(versionRoot, 'images', 'images'))
+  copyDirRecursive(path.join(sourceDir, 'data'), path.join(versionRoot, 'images', 'data'))
 
   for (const entry of fs.readdirSync(sourceDir, { withFileTypes: true })) {
     if (!entry.isFile()) {
@@ -1129,7 +1113,7 @@ function syncVersion(versionInfo) {
     if (!ROOT_ASSET_EXTENSIONS.has(ext)) {
       continue
     }
-    fs.copyFileSync(path.join(sourceDir, entry.name), path.join(moduleRoot, 'images', entry.name))
+    fs.copyFileSync(path.join(sourceDir, entry.name), path.join(versionRoot, 'images', entry.name))
   }
 
   return {
@@ -1152,7 +1136,7 @@ function main() {
   const results = versions.map(syncVersion)
   for (const result of results) {
     if (result.fallback) {
-      console.log(`Generated ${result.folderName} (v${result.version}) as fallback component`)
+      console.log(`Generated ${result.folderName} (v${result.version}) as fallback version`)
     } else {
       console.log(`Generated ${result.folderName} (v${result.version}) with ${result.fileCount} pages`)
     }

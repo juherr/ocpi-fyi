@@ -13,4 +13,4 @@ Each row gives the expected impact and effort for the eMSP and the CPO. For the 
 
 == To OCPI 2.3.0
 
-See the xref:2.3.0@ocpi::migration.adoc[migration page of OCPI 2.3.0], which links to the official guide.
+See the xref:../2.3.0/migration.adoc[migration page of OCPI 2.3.0], which links to the official guide.

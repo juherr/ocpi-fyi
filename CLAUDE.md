@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Current Repository Goal (ocpi.fyi)
 
-This repository is used to build a multi-version documentation site for OCPI, published with Astro (`portal/`). Antora still builds the reference site.
+This repository is used to build a multi-version documentation site for OCPI. The site is built with Astro (`portal/`).
 
 Primary objectives:
 - Mirror official OCPI sources from `https://github.com/ocpi/ocpi`.
@@ -19,40 +19,40 @@ Primary objectives:
 Maintenance reminder:
 - Keep `AGENTS.md` and `README.md` updated whenever behavior, build commands, navigation, or project workflows change.
 
-## Antora + API Explorer Integration Notes
+## Site + API Explorer Integration Notes
 
 - OpenAPI source directories are versioned under `openapi/ocpi-x.y.z`.
 - `openapi/DECISIONS.md` records intentional local OpenAPI modeling and compatibility choices.
 - `openapi/MAINTENANCE.md` explains when to run each OpenAPI validation, build, audit, and publication command.
 - `openapi/upstream-revisions.yaml` pins the normative and official OpenAPI commits. The site reads the source links and the editions of each version from it.
 - `npm run check:upstream` reports official changes since the last review; `.github/workflows/upstream-revisions.yml` runs it weekly and opens an issue.
-- `npm run check:site` compares the broken links, anchors and files of `public/` with `tools/known-broken-references.txt`. It fails on a new one, and on a repaired one that is still in the list. Append `-- --update` to rewrite the list after a reviewed change, such as an upstream resync.
+- `npm run check:site` compares the broken links, anchors and files of `dist/` with `tools/known-broken-references.txt`. It fails on a new one, and on a repaired one that is still in the list. Append `-- --update` to rewrite the list after a reviewed change, such as an upstream resync.
 - `tools/spec-links.js` repairs links of the official sources while the pages are generated: it adds the GitHub anchors to the Markdown headings of 2.1.1, and the file name to a reference whose anchor is in another file. Do not edit `specifications/` for this.
 - The `overrides` of `package.json` replace vulnerable transitive packages. Remove one when its parent package asks for a fixed version itself.
-- `.github/workflows/npm-audit.yml` runs `npm audit` every Monday and reports any finding in one issue. Fix high and critical findings first; review the others for actual exposure. It does not see the Mermaid that the Antora footer loads from a CDN, which is not in the published portal.
-- `npm run check:published` fails when `public/` loses a page, an anchor of an article, or a file under `/ocpi/` or `/api/` of the base branch, built in `.baseline/`. List an intended removal in `tools/accepted-removals.txt` with its reason.
+- `.github/workflows/npm-audit.yml` runs `npm audit` every Monday and reports any finding in one issue. Fix high and critical findings first; review the others for actual exposure.
+- `npm run check:published` fails when `dist/` loses a page, an anchor of an article, or a file under `/ocpi/` or `/api/` of the base branch, built in `.baseline/`. List an intended removal in `tools/accepted-removals.txt` with its reason.
 - `npm run check:portal` checks the types of `portal/`.
-- `adr/` records the architecture decisions. `portal/` is the Astro site of ADR 0001; it is the published site, compared with the Antora site on pull requests. `.github/workflows/deploy-pages.yml` can publish the Antora site again: see `Deployment` in `README.md`.
-- `npm run build:portal`, `npm run compare:portal` and `npm run test:portal` build the portal in `dist/`, compare it with `public/` and test it in a browser. `portal/` renders `antora/components/`: change the content in the generator or in `specifications/`, not in the portal.
+- `adr/` records the architecture decisions. `portal/` is the Astro site of ADR 0001.
+- `npm run build:portal` builds the complete site in `dist/`, and `npm run test:portal` tests it in a browser. `tools/generate-pages.js` writes the pages that `portal/` renders in `.cache/pages/`: change the content in the generator, `content/`, `data/` or `specifications/`, not in the portal.
+- To review the effect of a renderer change, build both commits and run `node tools/site-inventory.js compare <before> <after>`: it compares the text, headings, links, tables, code and images of each page.
 - `content/migration/ocpi-<version>.adoc` holds the `Migration` page of each version.
 - Merge a pull request that has a `git subtree pull` with a merge commit: a squash loses the upstream history.
 - `npm run validate:openapi` runs invariant tests and all pinned OpenAPI validators; append `-- <version>` for a focused run or `-- --changed` for affected versions only.
-- `npm run build:site:worktree` builds the full site from Conductor worktrees through a temporary standalone clone.
 - Run `npm run check:github` before publishing to confirm the current branch, tracking state, worktree, and pull request.
 - Run `npm run publish:pr -- --title "..." --body-file <path>` to push a committed branch, wait for GitHub consistency, and create its pull request.
 - An optional `aggregate.json` in a version directory customizes generated root metadata and excludes add-on modules from the core aggregate.
-- `npm run build:redoc` generates one Redoc page per version in `public/api/<version>/index.html`.
-- `npm run build:openapi-diff` generates OpenAPI comparison pages under `public/api/<version>/diff/` for configured baselines.
-- `npm run build:swagger` generates one Swagger UI page per version in `public/api/<version>/swagger/index.html`.
+- `npm run build:redoc` generates one Redoc page per version in `dist/api/<version>/index.html`.
+- `npm run build:openapi-diff` generates OpenAPI comparison pages under `dist/api/<version>/diff/` for configured baselines.
+- `npm run build:swagger` generates one Swagger UI page per version in `dist/api/<version>/swagger/index.html`.
 - Redoc, API Diff, and Swagger UI use disposable aggregates under `.cache/api` and must not rewrite tracked root OpenAPI files.
-- `npm run build:search` generates a Pagefind static index under `public/pagefind/`.
+- `npm run build:search` generates a Pagefind static index under `dist/pagefind/`.
 - Pagefind indexing is limited to `/ocpi/**/*.html` (spec pages only); `/api/` pages are intentionally excluded.
 - If `/ocpi/latest/` pages exist, they are excluded from Pagefind indexing to avoid duplicate results.
 - Pagefind indexing excludes boilerplate content such as `Edit this Page` and module header boilerplate.
 - Search results include an OCPI version badge and a version filter in the search popup.
 - `/api/` must point to the latest version (generated as a redirect page).
 - The public website is English-only; navigation labels and generated UI text must stay in English.
-- Antora version navigation includes `Home`, `Spec`, `Library`, `Services`, `API Diff`, `Migration`, `Community`, `Sponsor`, and `About`.
+- The navigation of a version includes `Home`, `Spec`, `Library`, `Services`, `API Diff`, `Migration`, `Community`, `Sponsor`, and `About`.
 - Library entries are version-specific. `data/libraries.json` is their single source, and `tools/catalogues.js` validates it together with `data/services.csv`.
 - Active projects are grouped by technology.
 - Inactive projects are listed in an `Inactive Libraries` section with a `Language` column.
@@ -63,10 +63,9 @@ Maintenance reminder:
 - Use `ai/PLAN-services-catalog-workflow.md` when adding or updating service entries from URLs.
 - Each generated Redoc page should expose a visible `Back to specification` link pointing to `/ocpi/<version>/index.html`.
 - Each generated Swagger UI page should expose a visible `Back to specification` link pointing to `/ocpi/<version>/index.html`.
-- When customizing the Antora navbar, keep the full default `<header class="header">...` structure in `antora/supplemental-ui/partials/header-content.hbs`.
-- For a working hover dropdown in the default UI, keep the dropdown trigger `href="#"` and place real links inside `.navbar-dropdown`.
 - Keep search UI text in English (for example, placeholder `Search the docs`).
-- `.github/workflows/site-build.yml` builds both sites on pull requests without deploying, checks them against each other and against the base branch, so site-generator updates are exercised before the Pages deployment on `main`.
+- `.github/workflows/site-build.yml` builds the site on pull requests without deploying it, and checks its links, its behavior in a browser and its addresses against the base branch.
+- `README.md` describes how to add a version and how to go back to an earlier version of the site.
 - OpenAPI release assets are managed by `.github/workflows/openapi-release-draft.yml`.
 - Release workflows attach bundled OpenAPI YAML files and one `openapi-all.zip` source archive to the GitHub release.
 - OpenAPI release assets are created and attached from a manual workflow that also creates the release tag and draft.

@@ -52,12 +52,7 @@ specifications/
   ocpi-2.1.1/
 ```
 
-Each version folder is treated as a versioned Antora content source.
-
-## Antora (multi-version)
-
-The Antora playbook references all version folders and renders one site with version navigation.
-Each version includes `Home`, `Spec`, `Library`, `Services`, `API Diff`, `Migration`, `Community`, `Sponsor`, and `About` pages.
+Each version folder is one version of the site, with `Home`, `Spec`, `Library`, `Services`, `API Diff`, `Migration`, `Community`, `Sponsor`, and `About` pages.
 
 ### Version status
 
@@ -66,40 +61,34 @@ Each version includes `Home`, `Spec`, `Library`, `Services`, `API Diff`, `Migrat
 - `2.2.0`: deprecated, replaced by `2.2.1`
 - `2.1.1`: imported from upstream (Markdown-based source)
 
-Typical local build:
+### Add a version
+
+1. Import it with `git subtree add` in `specifications/ocpi-<version>` (see `Initial imports`).
+2. Add its sources to `openapi/upstream-revisions.yaml` and its OpenAPI files in `openapi/ocpi-<version>/`. `openapi/MAINTENANCE.md` has the steps.
+3. Write `content/migration/ocpi-<version>.adoc`.
+4. Add the version where it applies in `data/libraries.json` and `data/services.csv`.
+5. In `tools/generate-pages.js`, update `DEPRECATED_VERSIONS` when the new version replaces another one, and `COMMUNITY_VERSIONS` when the extensions apply to it.
+6. Run `npm run build:portal && npm run check:site`. The version list, the navigation and `/` follow the folders.
+
+## Site
+
+`portal/` is an [Astro](https://astro.build/) site that renders the AsciiDoc sources with Asciidoctor.js ([ADR 0001](adr/0001-render-specifications-with-astro-and-asciidoctor.md)).
 
 ```bash
-npm install
-npm run build:site
-```
-
-Generated site output is written to `public/`.
-
-Conductor workspaces use a Git worktree, which Antora cannot consume directly as a local content source. Use the worktree-aware wrapper to build in a temporary standalone clone and copy the generated output back to `public/`:
-
-```bash
-npm run build:site:worktree
-```
-
-## Astro portal
-
-`portal/` is the Astro site published on `ocpi.fyi` ([ADR 0001](adr/0001-render-specifications-with-astro-and-asciidoctor.md)). The Antora site is still built on pull requests, as the reference of the comparison and as the way back, until #38 removes it.
-
-```bash
+npm ci
 npm run dev:portal      # preview the pages, without the API tools and the search
 npm run build:portal    # complete site in dist/
-npm run compare:portal  # compare dist/ with the Antora site in public/ (npm run build:site)
 npm run check:portal    # check the types
+npm run check:site      # check the links of dist/
 npm run test:portal     # browser tests on dist/; CHROME_PATH selects another browser than the installed Chrome
 ```
 
-- Astro renders the pages of `antora/components/`, so both sites have the same source. `tools/generate-antora-components.js` stays the only place that writes navigation, catalogues and editorial pages.
-- The routes are those of Antora, with their `.html` extension. `/` redirects to the latest version, and each page has its own address as canonical URL.
+- `tools/generate-pages.js` writes the pages of each version in `.cache/pages/`, and Astro renders them. The script is the only place that writes navigation, catalogues and editorial pages.
+- The pages keep their `.html` extension. `/` redirects to the latest version, and each page has its own address as canonical URL.
 - The version list opens the same page in the other version, or the home of that version when the page does not exist there.
 - The Library and Services pages get filters in the browser. While a filter is active, the static lists and counts of the complete catalogue (`Quick Navigation`, `Filters`, `Filtered Views`) are hidden; a link to one of them clears the filters. Without JavaScript the complete lists stay visible.
-- Mermaid is part of the portal and draws the diagrams in the browser. A diagram that it cannot draw stays readable as text.
-- `SITE_DIR` selects the output folder of the API and search tools (`public` by default).
-- The portal also builds in a Git worktree, without the temporary clone that Antora needs.
+- Mermaid is part of the site and draws the diagrams in the browser. A diagram that it cannot draw stays readable as text.
+- The build reads plain files, so it also works in a Git worktree.
 
 ### Site search (Pagefind)
 
@@ -110,14 +99,7 @@ npm run test:portal     # browser tests on dist/; CHROME_PATH selects another br
 - Boilerplate UI text (for example `Edit this Page`) and module header boilerplate are excluded from search indexing.
 - Search results display a version badge and support filtering by OCPI version in the search popup.
 
-Useful commands:
-
-```bash
-npm run build:antora
-npm run build:search
-```
-
-`npm run build:site` runs the full pipeline (Antora + API pages + search index).
+`npm run build:search` rebuilds the index of an existing `dist/`.
 
 ### Library section maintenance
 
@@ -142,15 +124,15 @@ npm run build:search
 - `content/migration/ocpi-<version>.adoc` is the source of the `Migration` page of each version.
 - The official guides have no license notice, so the pages link to them and do not copy them.
 - `npm run check:upstream` tells when an official source or tag changed. See `openapi/MAINTENANCE.md`.
-- `.github/workflows/npm-audit.yml` runs `npm audit` every Monday and reports the findings in one issue. It covers the npm packages only: the Antora footer loads Mermaid from a CDN, at the version set in `antora/supplemental-ui/partials/footer-content.hbs`. The published portal has its own Mermaid, from npm.
+- `.github/workflows/npm-audit.yml` runs `npm audit` every Monday and reports the findings in one issue.
 
 ## OpenAPI and API Reference
 
 - OpenAPI sources are stored under `openapi/ocpi-x.y.z`
 - An optional `aggregate.json` in a version directory customizes root metadata and excludes add-on modules from the generated core API
-- Versioned Redoc pages are generated under `public/api/<version>/`
-- OpenAPI diff pages are generated under `public/api/<version>/diff/` (for configured baselines)
-- Versioned Swagger UI pages are generated under `public/api/<version>/swagger/`
+- Versioned Redoc pages are generated under `dist/api/<version>/`
+- OpenAPI diff pages are generated under `dist/api/<version>/diff/` (for configured baselines)
+- Versioned Swagger UI pages are generated under `dist/api/<version>/swagger/`
 - `/api/` redirects to the latest API version
 - Each generated API page exposes `Back to specification` to `/ocpi/<version>/index.html`
 - Public navigation labels and generated UI text are kept in English
@@ -179,9 +161,9 @@ Run `npm run publish:pr -- --title "..." --body-file <path>` after committing to
 
 Redoc, Swagger UI, and API Diff build from disposable aggregates under `.cache/api`; site builds do not rewrite tracked `openapi.yaml` files.
 
-`npm run build:site` builds Antora + Redoc + Swagger UI and then generates the Pagefind index into `public/`.
+`npm run build:portal` builds the pages, Redoc, API Diff and Swagger UI, then the Pagefind index, into `dist/`.
 
-`.github/workflows/site-build.yml` builds both sites on pull requests without deploying, checks them against each other and against the base branch, so site-generator updates are exercised before the Pages deployment on `main`. It also builds the Astro portal, compares it with the Antora site and runs its browser tests.
+`.github/workflows/site-build.yml` builds the site on pull requests without deploying it. It checks the links, runs the browser tests, and compares the addresses with those of the base branch, so a regression shows before the Pages deployment on `main`.
 
 ### OpenAPI release assets
 
@@ -194,14 +176,14 @@ Redoc, Swagger UI, and API Diff build from disposable aggregates under `.cache/a
 
 ### GitHub Pages
 
-`.github/workflows/deploy-pages.yml` builds the portal on each push to `main` and deploys `dist/` with `actions/deploy-pages`.
+`.github/workflows/deploy-pages.yml` builds the site on each push to `main` that changes it, and deploys `dist/` with `actions/deploy-pages`.
 
-To go back to the Antora site:
+To go back to an earlier version of the site:
 
-1. In **Actions > Deploy Site > Run workflow**, select `antora`, or run `gh workflow run deploy-pages.yml -f site=antora`. This needs no commit.
-2. Set `DEFAULT_SITE: antora` in the workflow. Without this change, the next push to `main` publishes the portal again.
+1. In **Actions > Deploy Site**, open the last good run and select **Re-run all jobs**. It publishes the commit of that run again.
+2. Revert the faulty commit on `main`. Without this change, the next deployment publishes it again.
 
-Both sites have the same addresses, so no link is lost in either direction. Run the workflow with `portal` to publish the portal again.
+GitHub allows a re-run for 30 days. After that, the revert alone publishes the earlier version.
 
 ## Notes
 

@@ -1,15 +1,10 @@
 name: Deploy Site
 
-# Publishes the Astro portal. To go back to the Antora site, run this workflow by hand with `site: antora`,
-# then change DEFAULT_SITE, or the next push to main publishes the portal again.
-
 on:
   push:
     branches:
       - main
     paths:
-      - 'antora/**'
-      - 'antora-playbook.yml'
       - 'specifications/**'
       - 'openapi/**'
       - 'data/**'
@@ -18,7 +13,7 @@ on:
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/deploy-pages.yml'
-      - 'tools/generate-antora-components.js'
+      - 'tools/generate-pages.js'
       - 'tools/catalogues.js'
       - 'tools/site-output.js'
       - 'tools/spec-links.js'
@@ -29,15 +24,6 @@ on:
       - 'tools/prepare-pagefind.js'
       - 'tools/generate-root-openapi.js'
   workflow_dispatch:
-    inputs:
-      site:
-        description: Site to publish
-        type: choice
-        options: [portal, antora]
-        default: portal
-
-env:
-  DEFAULT_SITE: portal
 
 permissions:
   contents: read
@@ -65,21 +51,12 @@ jobs:
         run: npm ci
 
       - name: Build the site
-        id: site
-        env:
-          SITE: ${{ inputs.site || env.DEFAULT_SITE }}
-        run: |
-          case "${SITE}" in
-            portal) npm run build:portal; folder=dist ;;
-            antora) npm run build:site; folder=public ;;
-            *) echo "Unknown site: ${SITE}"; exit 1 ;;
-          esac
-          echo "folder=${folder}" >> "${GITHUB_OUTPUT}"
+        run: npm run build:portal
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5
         with:
-          path: ${{ steps.site.outputs.folder }}
+          path: dist
 
   deploy:
     needs: build

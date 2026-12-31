@@ -5,8 +5,6 @@ name: Site Build
 on:
   pull_request:
     paths:
-      - 'antora/**'
-      - 'antora-playbook.yml'
       - 'specifications/**'
       - 'openapi/**'
       - 'data/**'
@@ -15,7 +13,7 @@ on:
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/site-build.yml'
-      - 'tools/generate-antora-components.js'
+      - 'tools/generate-pages.js'
       - 'tools/catalogues.js'
       - 'tools/site-output.js'
       - 'tools/spec-links.js'
@@ -52,13 +50,15 @@ jobs:
       - name: Check the types of the portal
         run: npm run check:portal
 
-      - name: Build documentation and API site
-        run: npm run build:site
+      - name: Build the site
+        run: npm run build:portal
 
       - name: Check the links
         run: npm run check:site
 
-      # Both sites of the pull request have the same source, so a loss in that source shows only against the base branch.
+      - name: Test the site in Chrome
+        run: npm run test:portal
+
       - name: Checkout the base branch
         uses: actions/checkout@v7
         with:
@@ -67,17 +67,7 @@ jobs:
 
       - name: Build the site of the base branch
         working-directory: .baseline
-        run: npm ci && npm run build:site
+        run: npm ci && npm run build:portal
 
       - name: Check that no published address is lost
         run: npm run check:published
-
-      # The portal is the published site. The Antora site stays the reference, and the way back, until #38 removes it.
-      - name: Build the Astro portal
-        run: npm run build:portal
-
-      - name: Compare the portal with the Antora site
-        run: npm run compare:portal
-
-      - name: Test the portal in Chrome
-        run: npm run test:portal

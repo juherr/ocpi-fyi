@@ -2,8 +2,8 @@
 
 const path = require('node:path')
 
-// The Antora site is built in public/, the Astro portal in dist/. The same API and search tools serve both.
-const SITE_DIR = path.resolve(process.env.SITE_DIR || 'public')
+// Astro empties dist/ and writes the pages there. The API and search tools add their files afterwards.
+const SITE_DIR = path.resolve('dist')
 
 module.exports = {
   SITE_DIR,

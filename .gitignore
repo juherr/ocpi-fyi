@@ -1,9 +1,7 @@
 node_modules/
 dist/
-public/
 docs/
 /ocpi/
-antora/components/
 .cache/
 .baseline/
 portal/.astro/
