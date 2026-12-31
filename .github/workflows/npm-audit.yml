@@ -1,0 +1,52 @@
+name: npm Audit
+
+# Reports the known vulnerabilities of the npm packages in an issue: `npm ci` succeeds even when it finds some.
+on:
+  schedule:
+    - cron: '37 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      - name: Audit the locked packages
+        id: audit
+        run: |
+          # The exit code is the same for a finding and for a failed request, so read the report.
+          npm audit --package-lock-only --json > audit.json || true
+          total="$(jq -er '.metadata.vulnerabilities.total' audit.json)"
+          echo "total=${total}" >> "${GITHUB_OUTPUT}"
+
+      - name: Open or update the tracking issue
+        if: steps.audit.outputs.total != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TITLE: Review the npm audit findings
+        run: |
+          {
+            echo 'Fix the high and critical findings first. Review the others for actual exposure.'
+            echo
+            echo '```text'
+            npm audit --package-lock-only || true
+            echo '```'
+          } > report.md
+          number="$(gh issue list --state open --limit 200 --json number,title --jq "map(select(.title == \"${TITLE}\"))[0].number // empty")"
+          if [ -n "${number}" ]; then
+            gh issue edit "${number}" --body-file report.md
+          else
+            gh issue create --title "${TITLE}" --body-file report.md
+          fi

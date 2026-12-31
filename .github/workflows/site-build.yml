@@ -18,6 +18,7 @@ on:
       - 'tools/generate-antora-components.js'
       - 'tools/catalogues.js'
       - 'tools/site-output.js'
+      - 'tools/spec-links.js'
       - 'tools/site-inventory.js'
       - 'tools/known-broken-references.txt'
       - 'tools/accepted-removals.txt'

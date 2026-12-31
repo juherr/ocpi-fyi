@@ -11,8 +11,9 @@
     "@stoplight/spectral-cli": "6.17.1",
     "@types/node": "22.20.8",
     "astro": "7.5.6",
+    "github-slugger": "2.0.0",
     "highlight.js": "11.13.0",
-    "mermaid": "11.17.2",
+    "mermaid": "13.0.0",
     "pagefind": "^1.6.0",
     "parse5": "^8.1.1",
     "playwright-core": "1.66.1",
@@ -51,7 +52,7 @@
     "publish:pr": "bash scripts/publish_pr.sh",
     "test": "npm run test:openapi-invariants && npm run test:maintenance-tools",
     "test:openapi-invariants": "node tools/test-openapi-invariants.js",
-    "test:maintenance-tools": "node --test tools/test-maintenance-tools.js tools/test-catalogues.js tools/test-site-inventory.js",
+    "test:maintenance-tools": "node --test tools/test-maintenance-tools.js tools/test-catalogues.js tools/test-site-inventory.js tools/test-spec-links.js",
     "validate:openapi": "npm test && bash scripts/check_openapi.sh"
   },
   "repository": {
@@ -65,5 +66,14 @@
   "bugs": {
     "url": "https://github.com/ocpi/ocpi/issues"
   },
-  "homepage": "https://github.com/ocpi/ocpi#readme"
+  "homepage": "https://github.com/ocpi/ocpi#readme",
+  "overrides": {
+    "@openapitools/openapi-generator-cli": {
+      "glob": "15.0.20"
+    },
+    "svgo": {
+      "css-select": "7.0.0",
+      "css-what": "8.1.0"
+    }
+  }
 }
