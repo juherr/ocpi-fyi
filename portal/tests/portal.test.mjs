@@ -140,6 +140,24 @@ test('the search opens with the keyboard, filters by version and closes with Esc
   await page.close()
 })
 
+test('the search recovers from a failed load, with the version selected meanwhile', async () => {
+  const page = await browser.newPage()
+  await page.route('**/pagefind-ui.js', (route) => route.abort())
+  await page.goto(`${origin}/ocpi/2.3.0/index.html`)
+  await page.keyboard.press('/')
+  await page.locator('#search', { hasText: 'not available' }).waitFor()
+  await page.locator('#search-version').selectOption('2.2.1')
+  await page.unroute('**/pagefind-ui.js')
+  await page.locator('.search-close').click()
+  await page.locator('.search-open').click()
+  await page.locator('#search input').fill('signed data')
+  await page.locator('.pagefind-ui__result-link').first().waitFor()
+  const links = await page.locator('.pagefind-ui__result-title .pagefind-ui__result-link').evaluateAll((all) => all.map((link) => link.getAttribute('href')))
+  assert.deepEqual(links.filter((href) => !href.startsWith('/ocpi/2.2.1/')), [])
+  assert.doesNotMatch(await page.locator('#search').textContent(), /not available/)
+  await page.close()
+})
+
 test('the keyboard reaches the content and the menus', async () => {
   const page = await open('/ocpi/2.3.0/spec/types.html')
   await page.keyboard.press('Tab')
@@ -174,17 +192,26 @@ test('without JavaScript the navigation stays visible', async () => {
 
 test('the catalogue filters narrow the list, and a link to a hidden entry clears them', async () => {
   const page = await open('/ocpi/2.3.0/services.html')
-  const cards = page.locator('.jh-service-card')
-  const total = await cards.count()
+  // Each service has one audit entry, whatever its number of cards.
+  const services = page.locator('.doc [id^="service-"]')
+  const total = await services.count()
   await page.locator('.catalogue-filters label', { hasText: 'Role' }).locator('select').selectOption('Hub')
-  const hubs = await cards.filter({ visible: true }).count()
+  const hubs = await services.filter({ visible: true }).count()
   assert.ok(hubs > 0 && hubs < total)
   assert.equal(await page.locator('.catalogue-filters output').textContent(), `${hubs} of ${total} services`)
   // The static lists and counts describe the complete catalogue.
   assert.deepEqual(await page.locator('.doc h2').filter({ hasText: /Filters|Filtered Views|Quick Navigation/ }).filter({ visible: true }).count(), 0)
-  assert.equal(await page.locator('.doc [id^="service-"]').filter({ visible: true }).count(), hubs)
+  const visible = await page.locator('.jh-service-card').filter({ visible: true }).locator('.jh-service-card__audit-link').evaluateAll((links) => links.map((link) => link.hash))
+  assert.equal(new Set(visible).size, hubs)
   await page.evaluate(() => { location.hash = document.querySelector('.sect1[hidden] h2').id })
   await page.waitForFunction(() => !document.querySelector('.jh-service-card[hidden]'))
+
+  // The same link works again when the address already has its hash.
+  const link = page.locator('.toc a', { hasText: 'Filtered Views' })
+  await link.click()
+  await page.locator('.catalogue-filters input').fill('no such service')
+  await link.click()
+  await page.waitForFunction(() => !document.querySelector('.doc [hidden]'))
 
   await page.goto(`${origin}/ocpi/2.2.1/library.html`)
   await page.locator('.catalogue-filters label', { hasText: 'Activity' }).locator('select').selectOption('Inactive')
@@ -206,13 +233,13 @@ test('a featured service counts once, and a query without result says so', async
   })
   await page.goto(origin + route)
   const cards = page.locator('.jh-service-card')
-  const total = await cards.count() - 1
+  const total = await page.locator('.doc [id^="service-"]').count()
   const count = page.locator('.catalogue-filters output')
   assert.equal(await count.textContent(), `${total} of ${total} services`)
 
   const name = await cards.first().locator('.jh-service-card__title').innerText()
   await page.locator('.catalogue-filters input').fill(name)
-  assert.equal(await cards.filter({ visible: true }).count(), 2)
+  assert.ok(await cards.filter({ visible: true }).count() > 1)
   assert.equal(await count.textContent(), `1 of ${total} services`)
   assert.equal(await page.locator('span.jh-service-badge--count').filter({ visible: true }).textContent(), '1 services')
 

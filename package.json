@@ -30,7 +30,7 @@
   "scripts": {
     "generate:antora": "node tools/generate-antora-components.js",
     "build:antora": "npm run generate:antora && npm exec -- antora antora-playbook.yml",
-    "build:search": "node tools/prepare-pagefind.js && npm exec -- pagefind --site public --glob \"ocpi/**/*.html\" --force-language en",
+    "build:search": "node tools/prepare-pagefind.js && npm exec -- pagefind --site \"${SITE_DIR:-public}\" --glob \"ocpi/**/*.html\" --force-language en",
     "build:redoc": "node tools/build-redoc.js",
     "build:openapi-diff": "node tools/build-openapi-diff.js",
     "build:swagger": "node tools/build-swagger-ui.js",
@@ -38,7 +38,7 @@
     "build:site:worktree": "bash scripts/build_site_worktree.sh",
     "build:portal:pages": "npm run generate:antora && astro build --root portal",
     "build:portal:api": "SITE_DIR=dist npm run build:redoc && SITE_DIR=dist npm run build:openapi-diff && SITE_DIR=dist npm run build:swagger",
-    "build:portal:search": "SITE_DIR=dist node tools/prepare-pagefind.js && pagefind --site dist --glob \"ocpi/**/*.html\" --force-language en",
+    "build:portal:search": "SITE_DIR=dist npm run build:search",
     "build:portal": "npm run build:portal:pages && npm run build:portal:api && npm run build:portal:search",
     "dev:portal": "npm run generate:antora && astro dev --root portal",
     "compare:portal": "node tools/site-inventory.js compare public dist",

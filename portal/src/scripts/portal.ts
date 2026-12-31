@@ -44,6 +44,8 @@ async function createSearch(): Promise<PagefindUI> {
     load(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: '/pagefind/pagefind-ui.css' })),
     load(Object.assign(document.createElement('script'), { src: '/pagefind/pagefind-ui.js' }))
   ])
+  // A first attempt that failed left its message there.
+  document.querySelector('#search')!.textContent = ''
   const { PagefindUI } = window as unknown as { PagefindUI: new (options: object) => PagefindUI }
   return new PagefindUI({
     element: '#search',
@@ -67,7 +69,10 @@ async function applyVersion() {
 async function openSearch() {
   if (!dialog.open) dialog.showModal()
   try {
-    search ??= createSearch()
+    if (!search) {
+      search = createSearch()
+      await applyVersion()
+    }
     await search
     document.querySelector<HTMLInputElement>('#search input')?.focus()
   } catch {

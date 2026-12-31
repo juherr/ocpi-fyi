@@ -99,6 +99,8 @@ test('a page, an anchor or a file that is no longer published is lost', () => {
   const lost = [`${ROUTE}#b`, '/ocpi/2.3.0/old.html', '/api/2.3.0/openapi.yaml']
   assert.deepEqual(lostAddresses(published, candidate), lost)
   assert.deepEqual(lostAddresses(published, published), [])
+  const moved = { ...published, pages: { ...published.pages, [ROUTE]: { redirect: '/x.html' } } }
+  assert.deepEqual(lostAddresses(published, moved), [`${ROUTE}#a`, `${ROUTE}#b`])
   assert.deepEqual(compareWithList(lost, `# Merged into A\n${ROUTE}#b\n\n/gone.html\n`), { unlisted: lost.slice(1), outdated: ['/gone.html'] })
 })
 

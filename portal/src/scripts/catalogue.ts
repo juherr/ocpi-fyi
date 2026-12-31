@@ -97,11 +97,17 @@ if (entries.length) {
   apply()
 
   // A link to an entry or a section must work even when a filter hides it.
-  addEventListener('hashchange', () => {
-    const target = document.getElementById(decodeURIComponent(location.hash.slice(1)))
+  const reveal = (hash: string) => {
+    const target = document.getElementById(decodeURIComponent(hash.slice(1)))
     if (!target?.closest('[hidden]')) return
     form.reset()
     setTimeout(() => target.scrollIntoView())
+  }
+  addEventListener('hashchange', () => reveal(location.hash))
+  // A second click on the same link does not change the address.
+  document.addEventListener('click', ({ target }) => {
+    const link = (target as Element).closest<HTMLAnchorElement>('a[href^="#"]')
+    if (link) reveal(link.hash)
   })
 
   sections.find(({ members }) => members.length)!.element.before(form)

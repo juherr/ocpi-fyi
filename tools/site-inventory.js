@@ -186,7 +186,8 @@ function lostAddresses(published, candidate) {
   const pages = Object.entries(published.pages).flatMap(([route, before]) => {
     const after = candidate.pages[route]
     if (!after) return [route]
-    if (!before.contentAnchors || after.redirect) return []
+    if (!before.contentAnchors) return []
+    // A redirect page does not pass on the fragment, so all its former anchors are lost.
     const anchors = new Set(after.anchors)
     return before.contentAnchors.filter((anchor) => !anchors.has(anchor)).map((anchor) => `${route}#${anchor}`)
   })

@@ -81,8 +81,8 @@ The remaining work is what Antora gives for free:
 
 ## What blocks the removal of Antora
 
-- The portal passes `npm run compare:portal` in CI: no missing page, anchor or file, and no new broken reference, compared with the Antora site of the same commit.
-- The source of both sites passes `npm run check:published` and `npm run check:site` in CI: no address of the base branch is lost, and the broken references are those of `tools/known-broken-references.txt`.
+- The portal passes `npm run compare:portal` in CI: no missing page, article anchor or file under `/ocpi/` and `/api/`, and no new broken reference, compared with the Antora site of the same commit.
+- The source of both sites passes `npm run check:published` and `npm run check:site` in CI: none of these addresses of the base branch is lost, except the removals accepted in `tools/accepted-removals.txt`, and the broken references are those of `tools/known-broken-references.txt`.
 - The browser tests pass, diagrams, search and version filter included.
 - The portal builds from a clean clone and from a Git worktree.
 - The findings of `npm audit` have been reviewed. On 2026-12-31 there are 9. Seven run during the build only, on reviewed sources: `glob` through OpenAPI Generator CLI, and `svgo` with its dependencies through Astro. The other two have a low severity: `katex` through Mermaid, for formulas that no diagram uses.

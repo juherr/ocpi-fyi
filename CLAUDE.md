@@ -27,7 +27,7 @@ Maintenance reminder:
 - `openapi/upstream-revisions.yaml` pins the normative and official OpenAPI commits. The site reads the source links and the editions of each version from it.
 - `npm run check:upstream` reports official changes since the last review; `.github/workflows/upstream-revisions.yml` runs it weekly and opens an issue.
 - `npm run check:site` compares the broken links, anchors and files of `public/` with `tools/known-broken-references.txt`. It fails on a new one, and on a repaired one that is still in the list. Append `-- --update` to rewrite the list after a reviewed change, such as an upstream resync.
-- `npm run check:published` fails when `public/` loses a page, an anchor or a file of the base branch, built in `.baseline/`. List an intended removal in `tools/accepted-removals.txt` with its reason.
+- `npm run check:published` fails when `public/` loses a page, an anchor of an article, or a file under `/ocpi/` or `/api/` of the base branch, built in `.baseline/`. List an intended removal in `tools/accepted-removals.txt` with its reason.
 - `npm run check:portal` checks the types of `portal/`.
 - `adr/` records the architecture decisions. `portal/` is the Astro site of ADR 0001; it is built and compared with the Antora site on pull requests, and not deployed.
 - `npm run build:portal`, `npm run compare:portal` and `npm run test:portal` build the portal in `dist/`, compare it with `public/` and test it in a browser. `portal/` renders `antora/components/`: change the content in the generator or in `specifications/`, not in the portal.
