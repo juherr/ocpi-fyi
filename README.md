@@ -123,6 +123,7 @@ npm run test:portal     # browser tests on dist/; CHROME_PATH selects another br
 
 - `content/migration/ocpi-<version>.adoc` is the source of the `Migration` page of each version.
 - The official guides have no license notice, so the pages link to them and do not copy them.
+- The guide from 2.1.1 to 2.2.1 is written for this site, because no official one exists. Keep its `unofficial` notice, and mark advice that OCPI does not require as `Suggestion`.
 - `npm run check:upstream` tells when an official source or tag changed. See `openapi/MAINTENANCE.md`.
 - `.github/workflows/npm-audit.yml` runs `npm audit` every Monday and reports the findings in one issue.
 

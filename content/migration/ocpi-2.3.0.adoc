@@ -10,7 +10,7 @@ This page helps implementers move to OCPI 2.3.0 Edition 2. It is written for thi
 
 == From OCPI 2.1.1
 
-There is no official guide for a direct move. Read the xref:../2.2.1/migration.adoc[migration page of OCPI 2.2.1] first, then the guide above. The link:/api/2.3.0/diff/vs-2.1.1/[OpenAPI diff: OCPI 2.3.0 vs 2.1.1] shows both steps at once.
+There is no official guide for a direct move. Follow the xref:../2.2.1/migration.adoc#_from_ocpi_2_1_1[unofficial guide from 2.1.1 to 2.2.1] of this site first, then the guide above. The link:/api/2.3.0/diff/vs-2.1.1/[OpenAPI diff: OCPI 2.3.0 vs 2.1.1] shows both steps at once.
 
 [#edition-1-to-edition-2]
 == From Edition 1 to Edition 2
@@ -56,4 +56,4 @@ The Payments module is not new in Edition 2: it was published for OCPI 2.3.0 as 
 
 == Other migration pages
 
-* xref:../2.2.1/migration.adoc[OCPI 2.1.1 to 2.2.1]
+* xref:../2.2.1/migration.adoc#_from_ocpi_2_1_1[OCPI 2.1.1 to 2.2.1 (unofficial guide)]
