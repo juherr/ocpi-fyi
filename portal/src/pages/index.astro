@@ -1,0 +1,18 @@
+---
+import { latest, pageUrl } from '../lib/site'
+
+const url = pageUrl(latest.id, 'index')
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="refresh" content={`0; url=${url}`} />
+    <meta name="robots" content="noindex" />
+    <link rel="canonical" href={new URL(url, Astro.site)} />
+    <title>OCPI.fyi</title>
+  </head>
+  <body>
+    <p>The documentation starts at <a href={url}>OCPI {latest.id}</a>.</p>
+  </body>
+</html>

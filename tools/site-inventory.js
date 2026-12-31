@@ -134,12 +134,10 @@ function newBrokenReferences(baseline, candidate) {
   return brokenReferences(candidate).filter((line) => !known.has(line))
 }
 
-// Compares two inventories. A subset of the routes can be compared while a renderer is a prototype:
-// its site is not complete, so the files and references of the whole site are not compared.
-function compareInventories(baseline, candidate, subset) {
+function compareInventories(baseline, candidate) {
   const differences = []
   const add = (category, route, detail) => differences.push({ category, route, detail })
-  for (const route of subset || Object.keys(baseline.pages)) {
+  for (const route of Object.keys(baseline.pages)) {
     const before = baseline.pages[route]
     const after = candidate.pages[route]
     if (!after) {
@@ -170,8 +168,6 @@ function compareInventories(baseline, candidate, subset) {
       }
     }
   }
-  if (subset) return differences
-
   // The theme and the search index have other files with each renderer. A reference to one that is missing is broken.
   const files = new Set(candidate.assets)
   for (const asset of baseline.assets) {

@@ -1,0 +1,24 @@
+---
+import { navigation, pageUrl, type NavItem, type Page } from '../lib/site'
+
+const { page } = Astro.props as { page: Page }
+const current = (item: NavItem) => (item.page === page.id ? 'page' : undefined)
+---
+<nav class="sidebar-nav" aria-label={`OCPI ${page.version}`}>
+  <ul>
+    {navigation(page.version).map((item) => (
+      <li>
+        {item.page
+          ? <a href={pageUrl(page.version, item.page)} aria-current={current(item)}>{item.title}</a>
+          : <span class="group">{item.title}</span>}
+        {item.children.length > 0 && (
+          <ul>
+            {item.children.map((child) => (
+              <li><a href={pageUrl(page.version, child.page!)} aria-current={current(child)}>{child.title}</a></li>
+            ))}
+          </ul>
+        )}
+      </li>
+    ))}
+  </ul>
+</nav>

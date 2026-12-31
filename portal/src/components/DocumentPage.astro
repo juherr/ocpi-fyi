@@ -1,0 +1,11 @@
+---
+import PageLayout from '../layouts/PageLayout.astro'
+import { render } from '../lib/render'
+import type { Page } from '../lib/site'
+
+const page = Astro.props as Page
+const { html, headings, source, hasDiagram } = await render(page)
+---
+<PageLayout page={page} headings={headings} source={source} hasDiagram={hasDiagram}>
+  <Fragment set:html={html} />
+</PageLayout>

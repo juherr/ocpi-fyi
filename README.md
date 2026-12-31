@@ -81,6 +81,24 @@ Conductor workspaces use a Git worktree, which Antora cannot consume directly as
 npm run build:site:worktree
 ```
 
+## Astro portal (preview)
+
+`portal/` is the Astro site that will replace Antora ([ADR 0001](adr/0001-render-specifications-with-astro-and-asciidoctor.md)). It is not deployed: `ocpi.fyi` still comes from Antora until the switch is approved separately (#38).
+
+```bash
+npm run dev:portal      # preview the pages, without the API tools and the search
+npm run build:portal    # complete site in dist/
+npm run compare:portal  # compare dist/ with the Antora site in public/ (npm run build:site)
+npm run test:portal     # browser tests on dist/; CHROME_PATH selects another browser than the installed Chrome
+```
+
+- Astro renders the pages of `antora/components/`, so both sites have the same source. `tools/generate-antora-components.js` stays the only place that writes navigation, catalogues and editorial pages.
+- The routes are those of Antora, with their `.html` extension. `/` redirects to the latest version, and each page has its own address as canonical URL.
+- The version list opens the same page in the other version, or the home of that version when the page does not exist there.
+- The Library and Services pages get filters in the browser. Without JavaScript the complete lists stay visible.
+- `SITE_DIR` selects the output folder of the API and search tools (`public` by default).
+- The portal also builds in a Git worktree, without the temporary clone that Antora needs.
+
 ### Site search (Pagefind)
 
 - Search is powered by [Pagefind](https://pagefind.app/).
@@ -156,11 +174,11 @@ Run `npm run publish:pr -- --title "..." --body-file <path>` after committing to
 
 `npm run build:swagger` auto-detects every `openapi/ocpi-x.y.z/` directory and generates one Swagger UI page per version.
 
-Redoc, Swagger UI, and API Diff build from disposable aggregates under `public/api/.cache`; site builds do not rewrite tracked `openapi.yaml` files.
+Redoc, Swagger UI, and API Diff build from disposable aggregates under `.cache/api`; site builds do not rewrite tracked `openapi.yaml` files.
 
 `npm run build:site` builds Antora + Redoc + Swagger UI and then generates the Pagefind index into `public/`.
 
-`.github/workflows/site-build.yml` runs `npm run build:site` on pull requests without deploying, so site-generator updates are exercised before the Pages deployment on `main`.
+`.github/workflows/site-build.yml` runs `npm run build:site` on pull requests without deploying, so site-generator updates are exercised before the Pages deployment on `main`. It also builds the Astro portal, compares it with the Antora site and runs its browser tests.
 
 ### OpenAPI release assets
 

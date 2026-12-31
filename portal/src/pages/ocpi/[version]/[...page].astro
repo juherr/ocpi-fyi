@@ -1,0 +1,9 @@
+---
+import DocumentPage from '../../../components/DocumentPage.astro'
+import { pages, type Page } from '../../../lib/site'
+
+export function getStaticPaths() {
+  return pages.filter(({ id }) => id !== 'index').map(({ version, id, title }) => ({ params: { version, page: id }, props: { version, id, title } }))
+}
+---
+<DocumentPage {...(Astro.props as Page)} />

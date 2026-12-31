@@ -90,7 +90,6 @@ test('a new broken reference is a difference, even when another one was repaired
   assert.equal(brokenReferences(before).length, brokenReferences(after).length)
   assert.deepEqual(compareInventories(before, after), [{ category: 'broken', route: ROUTE, detail: 'missing file /diagram.svg' }])
   assert.deepEqual(compareInventories(before, before), [])
-  assert.deepEqual(compareInventories(before, after, [ROUTE]), [])
 })
 
 test('references outside the article are checked', () => {

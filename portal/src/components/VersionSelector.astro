@@ -1,0 +1,20 @@
+---
+import { switchTarget, versions, type Page } from '../lib/site'
+
+const { page } = Astro.props as { page: Page }
+---
+<nav class="version-selector" aria-label="OCPI version">
+  <ul>
+    {versions.map(({ id, label }) => {
+      const { url, found } = switchTarget(id, page.id)
+      return (
+        <li>
+          <a href={url} aria-current={id === page.version ? 'true' : undefined}>
+            {label}
+            {!found && <span class="hint">home, no such page</span>}
+          </a>
+        </li>
+      )
+    })}
+  </ul>
+</nav>

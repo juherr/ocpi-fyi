@@ -11,11 +11,14 @@ on:
       - 'openapi/**'
       - 'data/**'
       - 'content/**'
+      - 'portal/**'
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/site-build.yml'
       - 'tools/generate-antora-components.js'
       - 'tools/catalogues.js'
+      - 'tools/site-output.js'
+      - 'tools/site-inventory.js'
       - 'tools/build-redoc.js'
       - 'tools/build-openapi-diff.js'
       - 'tools/openapi-diff-config.js'
@@ -45,3 +48,13 @@ jobs:
 
       - name: Build documentation and API site
         run: npm run build:site
+
+      # The Astro portal is not deployed yet. It has to keep every route, anchor and file of the published site.
+      - name: Build the Astro portal
+        run: npm run build:portal
+
+      - name: Compare the portal with the published site
+        run: npm run compare:portal
+
+      - name: Test the portal in Chrome
+        run: npm run test:portal

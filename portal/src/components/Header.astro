@@ -1,0 +1,33 @@
+---
+import { latest, pageUrl, versions, type Version } from '../lib/site'
+
+const { version } = Astro.props as { version: Version }
+const withApi = versions.filter(({ hasApi }) => hasApi)
+---
+<header class="site-header">
+  <a class="brand" href={pageUrl(latest.id, 'index')}>OCPI<span>.fyi</span></a>
+  <button class="search-open" type="button" hidden aria-haspopup="dialog">Search the docs</button>
+  <nav class="site-nav" aria-label="Site">
+    <details class="menu">
+      <summary>API Reference</summary>
+      <ul>{withApi.map(({ id }) => <li><a href={`/api/${id}/`}>OCPI {id}</a></li>)}</ul>
+    </details>
+    <details class="menu">
+      <summary>Try API</summary>
+      <ul>{withApi.map(({ id }) => <li><a href={`/api/${id}/swagger/`}>OCPI {id} (Swagger UI)</a></li>)}</ul>
+    </details>
+    <a href={pageUrl(version.id, 'sponsor')}>Sponsor</a>
+    <a href="https://github.com/juherr/ocpi-fyi">GitHub</a>
+  </nav>
+</header>
+<dialog class="search-dialog" aria-label="Search the docs" data-current-version={version.id}>
+  <div class="search-controls">
+    <label for="search-version">Version</label>
+    <select id="search-version">
+      <option value="">All versions</option>
+      {versions.map(({ id, label }) => <option value={id}>{label}</option>)}
+    </select>
+    <button class="search-close" type="button">Close</button>
+  </div>
+  <div id="search"></div>
+</dialog>

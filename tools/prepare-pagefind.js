@@ -1,7 +1,9 @@
 const fs = require('fs')
 const path = require('path')
 
-const root = path.join(process.cwd(), 'public', 'ocpi')
+const { SITE_DIR } = require('./site-output')
+
+const root = path.join(SITE_DIR, 'ocpi')
 
 function walk(dir, out = []) {
   const entries = fs.readdirSync(dir, { withFileTypes: true })
@@ -79,7 +81,7 @@ function injectVersionMetadata(html, filePath) {
 
 function main() {
   if (!fs.existsSync(root)) {
-    console.log('prepare-pagefind: no public/ocpi directory, skipping')
+    console.log('prepare-pagefind: no ocpi directory in the site, skipping')
     return
   }
 

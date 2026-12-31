@@ -5,7 +5,7 @@ const { execFileSync } = require('child_process')
 const { OPENAPI_DIFF_BASELINES } = require('./openapi-diff-config')
 
 const ROOT_DIR = process.cwd()
-const PUBLIC_API_DIR = path.join(ROOT_DIR, 'public', 'api')
+const { API_CACHE_DIR, SITE_API_DIR: PUBLIC_API_DIR } = require('./site-output')
 const REDOCLY = path.join(ROOT_DIR, 'node_modules', '.bin', 'redocly')
 const OPENAPI_CHANGES = path.join(ROOT_DIR, 'node_modules', '.bin', 'openapi-changes')
 
@@ -413,8 +413,8 @@ function main() {
   }
 
   const bundledSpecsByVersion = {}
-  const bundleCacheDir = path.join(PUBLIC_API_DIR, '.cache', 'openapi-diff')
-  const aggregateCacheDir = path.join(PUBLIC_API_DIR, '.cache', 'aggregates')
+  const bundleCacheDir = path.join(API_CACHE_DIR, 'openapi-diff')
+  const aggregateCacheDir = path.join(API_CACHE_DIR, 'aggregates')
   for (const version of versionsToPrepare) {
     const rootSpec = path.join(aggregateCacheDir, `ocpi-${version}`, 'openapi.yaml')
     runNodeScript('generate-root-openapi.js', [version, '--output', rootSpec])
@@ -435,7 +435,7 @@ function main() {
 
     const versionDiffIndexPath = path.join(PUBLIC_API_DIR, targetVersion, 'diff', 'index.html')
     writeFile(versionDiffIndexPath, renderVersionDiffIndex(targetVersion, comparisons))
-    console.log(`Built OpenAPI diff index: public/api/${targetVersion}/diff/index.html`)
+    console.log(`Built OpenAPI diff index: /api/${targetVersion}/diff/index.html`)
   }
 }
 

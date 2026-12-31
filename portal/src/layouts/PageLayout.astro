@@ -1,0 +1,83 @@
+---
+import '@fontsource-variable/inter'
+import 'highlight.js/styles/github.css'
+import '../styles/portal.css'
+import '../styles/article.css'
+import Header from '../components/Header.astro'
+import Footer from '../components/Footer.astro'
+import HomeCards from '../components/HomeCards.astro'
+import Sidebar from '../components/Sidebar.astro'
+import TableOfContents from '../components/TableOfContents.astro'
+import VersionSelector from '../components/VersionSelector.astro'
+import { latest, pageUrl, switchTarget, versions, type Page } from '../lib/site'
+import type { Heading } from '../lib/render'
+
+interface Props {
+  page: Page
+  headings: Heading[]
+  source?: string
+  hasDiagram: boolean
+}
+
+const { page, headings, source, hasDiagram } = Astro.props
+const version = versions.find(({ id }) => id === page.version)!
+const section = page.id.startsWith('spec/') ? 'Spec' : page.id.startsWith('extensions/') ? 'Extensions' : undefined
+const catalogue = ['library', 'services'].includes(page.id) ? page.id : undefined
+const isHome = page.id === 'index'
+const newest = switchTarget(latest.id, page.id)
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{`${page.title} :: OCPI.fyi`}</title>
+    <link rel="canonical" href={new URL(pageUrl(page.version, page.id), Astro.site)} />
+  </head>
+  <body>
+    <a class="skip-link" href="#content">Skip to content</a>
+    <Header version={version} />
+    <div class="page">
+      <aside class="sidebar" data-pagefind-ignore="all">
+        <button class="sidebar-toggle" type="button" aria-expanded="false" aria-controls="sidebar-content">Menu</button>
+        <div id="sidebar-content" class="sidebar-content">
+          <VersionSelector page={page} />
+          <Sidebar page={page} />
+        </div>
+      </aside>
+      <main id="content" tabindex="-1">
+        <div class="page-tools" data-pagefind-ignore="all">
+          {!isHome && <nav aria-label="Breadcrumb">
+            <ol class="breadcrumb">
+              <li><a href={pageUrl(page.version, 'index')}>OCPI {version.label}</a></li>
+              {section && <li>{section}</li>}
+              <li aria-current="page">{page.title}</li>
+            </ol>
+          </nav>}
+          {source && <div class="edit-this-page"><a href={source}>Edit this Page</a></div>}
+        </div>
+        {version.deprecated && !isHome && (
+          <p class="version-notice" data-pagefind-ignore="all">
+            OCPI {version.id} is deprecated. <a href={newest.url}>{newest.found ? `Read this page for OCPI ${latest.id}` : `Go to OCPI ${latest.id}`}</a>.
+          </p>
+        )}
+        <article class="doc" data-pagefind-body data-catalogue={catalogue}>
+          <h1 class="page">{page.title}</h1>
+          <slot />
+        </article>
+        {isHome && <HomeCards version={version} />}
+      </main>
+      <TableOfContents headings={headings} />
+    </div>
+    <Footer />
+    {hasDiagram && (
+      <Fragment>
+        <script is:inline src="https://cdn.jsdelivr.net/npm/mermaid@11.13.0/dist/mermaid.min.js" integrity="sha384-tI0sDqjGJcqrQ8e/XKiQGS+ee11v5knTNWx2goxMBxe4DO9U0uKlfxJtYB9ILZ4j" crossorigin="anonymous"></script>
+        <script is:inline>mermaid.initialize({ startOnLoad: true, theme: 'neutral' })</script>
+      </Fragment>
+    )}
+    <script>
+      import '../scripts/portal'
+    </script>
+  </body>
+</html>

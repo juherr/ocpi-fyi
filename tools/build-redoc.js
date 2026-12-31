@@ -4,8 +4,8 @@ const { execFileSync } = require("child_process");
 
 const ROOT_DIR = process.cwd();
 const OPENAPI_ROOT_DIR = path.join(ROOT_DIR, "openapi");
-const PUBLIC_API_DIR = path.join(ROOT_DIR, "public", "api");
-const AGGREGATE_CACHE_DIR = path.join(PUBLIC_API_DIR, ".cache", "aggregates");
+const { API_CACHE_DIR, SITE_API_DIR: PUBLIC_API_DIR } = require("./site-output");
+const AGGREGATE_CACHE_DIR = path.join(API_CACHE_DIR, "aggregates");
 const REDOCLY = path.join(ROOT_DIR, "node_modules", ".bin", "redocly");
 
 function ensureDir(dirPath) {
@@ -44,7 +44,7 @@ function buildRedoc(version, inputSpecPath, outputHtmlPath) {
     ["build-docs", inputSpecPath, "--output", outputHtmlPath],
     { cwd: ROOT_DIR, stdio: "inherit" }
   );
-  console.log(`Built Redoc page: public/api/${version}/index.html`);
+  console.log(`Built Redoc page: /api/${version}/index.html`);
 }
 
 function injectBackToSpecLink(version, outputHtmlPath) {
@@ -149,7 +149,7 @@ function main() {
   }
 
   writeFile(path.join(PUBLIC_API_DIR, "index.html"), generateApiIndexHtml(versions));
-  console.log("Built API index: public/api/index.html");
+  console.log("Built API index: /api/index.html");
 }
 
 main();
