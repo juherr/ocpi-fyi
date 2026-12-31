@@ -117,6 +117,14 @@ test('upstream check reports a branch that moved or disappeared', () => {
   assert.match(upstreamChanges(branch, '')[0], /no longer exists/)
 })
 
+test('upstream check reports an old pin next to an up-to-date pin of the same ref', () => {
+  const source = (commit) => ({ sources: { openapi: { kind: 'official-openapi', repository: OCPI, ref: 'main', commit } } })
+  const check = (versions) => findChanges({ reviewed_tags: {}, versions }, { [OCPI]: parseRemoteRefs(`${ED2}\trefs/heads/main\n`) })
+  const changes = check({ '2.3.0': source(ED2), '2.2.1': source(ED1), '2.1.1': source(ED1) })
+  assert.equal(changes.length, 1)
+  assert.match(changes[0], new RegExp(`^official-openapi 2\\.2\\.1: .* moved, see ${OCPI}/compare/${ED1}`))
+})
+
 test('upstream check compares the commit of an annotated tag, not the tag object', () => {
   const pinned = { ref: '2.2.1', commit: ED1, reviewed: ['2.2.1'] }
   assert.deepEqual(upstreamChanges(pinned, `${ED2}\trefs/tags/2.2.1\n${ED1}\trefs/tags/2.2.1^{}\n`), [])

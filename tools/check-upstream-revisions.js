@@ -27,9 +27,10 @@ function findChanges(revisions, remoteRefs) {
   for (const [version, { sources }] of Object.entries(revisions.versions)) {
     for (const source of Object.values(sources)) {
       for (const pin of [source, ...(source.previous_editions || [])]) {
-        const label = `${source.repository} ${pin.ref}`
-        if (checked.has(label)) continue
-        checked.add(label)
+        // Versions can share a ref and pin different commits: each pin has its own review.
+        const key = `${source.repository} ${pin.ref} ${pin.commit}`
+        if (checked.has(key)) continue
+        checked.add(key)
 
         const refs = remoteRefs[source.repository]
         const current = refs.tags.get(pin.ref) || refs.heads.get(pin.ref)
