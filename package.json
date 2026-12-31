@@ -26,6 +26,7 @@
     "build:swagger": "node tools/build-swagger-ui.js",
     "build:site": "npm run build:antora && npm run build:redoc && npm run build:openapi-diff && npm run build:swagger && npm run build:search",
     "build:site:worktree": "bash scripts/build_site_worktree.sh",
+    "check:upstream": "node tools/check-upstream-revisions.js",
     "check:github": "bash scripts/check_github_state.sh",
     "publish:pr": "bash scripts/publish_pr.sh",
     "test": "npm run test:openapi-invariants && npm run test:maintenance-tools",

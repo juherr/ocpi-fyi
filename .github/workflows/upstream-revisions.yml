@@ -1,0 +1,52 @@
+name: Upstream Revisions
+
+# Reports official OCPI changes in an issue. It never edits the sources: a maintainer reviews
+# the change and updates openapi/upstream-revisions.yaml.
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Check the pinned revisions
+        id: check
+        run: |
+          status=0
+          node tools/check-upstream-revisions.js > report.md || status=$?
+          cat report.md
+          if [ "${status}" -gt 1 ]; then exit "${status}"; fi
+          echo "changed=${status}" >> "${GITHUB_OUTPUT}"
+
+      - name: Open or update the tracking issue
+        if: steps.check.outputs.changed == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TITLE: Review the official OCPI changes
+        run: |
+          printf '\nFollow "Update an audited upstream revision" in `openapi/MAINTENANCE.md`.\n' >> report.md
+          number="$(gh issue list --state open --limit 200 --json number,title --jq "map(select(.title == \"${TITLE}\"))[0].number // empty")"
+          if [ -n "${number}" ]; then
+            gh issue edit "${number}" --body-file report.md
+          else
+            gh issue create --title "${TITLE}" --body-file report.md
+          fi
