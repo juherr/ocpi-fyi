@@ -26,7 +26,7 @@ Maintenance reminder:
 - `openapi/MAINTENANCE.md` explains when to run each OpenAPI validation, build, audit, and publication command.
 - `openapi/upstream-revisions.yaml` pins the normative and official OpenAPI commits. The site reads the source links and the editions of each version from it.
 - `npm run check:upstream` reports official changes since the last review; `.github/workflows/upstream-revisions.yml` runs it weekly and opens an issue.
-- `npm run check:site` lists the broken links and anchors of `public/`; `tools/site-inventory.js compare` compares two builds.
+- `npm run check:site` lists the broken links, anchors and files of `public/`. Append `-- <baseline>` to fail only on the references that are not broken in a baseline build or inventory. `tools/site-inventory.js compare` compares two builds, and fails on a missing file or a new broken reference.
 - `adr/` records the architecture decisions. `spikes/astro` is the prototype of ADR 0001 and is not part of the site.
 - `content/migration/ocpi-<version>.adoc` holds the `Migration` page of each version.
 - Merge a pull request that has a `git subtree pull` with a merge commit: a squash loses the upstream history.

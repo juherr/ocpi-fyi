@@ -77,7 +77,7 @@ The remaining work is what Antora gives for free:
 
 ## What blocks the removal of Antora
 
-- The complete site, not only its articles, passes the comparison and `check:site` finds no new broken reference.
+- The complete site, not only its articles, passes `tools/site-inventory.js compare` in CI. The command fails on a missing file and on any reference that is broken in the candidate and not in the Antora site.
 - Search results and the version filter work on the new pages.
 - The production switch has its own approval. The rollback is a revert of the workflow change, since Antora stays in the repository until #38.
 

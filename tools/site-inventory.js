@@ -46,6 +46,12 @@ function isContent(node) {
   return !['script', 'style'].includes(node.nodeName) && !(node.nodeName === 'a' && hasClass(node, 'anchor'))
 }
 
+// Every address that a page needs, in its menus and head too, not only in its article.
+function referencesOf(node) {
+  const own = [attribute(node, 'src'), ['a', 'link'].includes(node.nodeName) && attribute(node, 'href')].filter(Boolean)
+  return [...own, ...(node.childNodes || []).flatMap(referencesOf)]
+}
+
 function descendants(node) {
   return (node.childNodes || []).filter(isContent).flatMap((child) => [child, ...descendants(child)])
 }
@@ -64,7 +70,8 @@ function tableRows(table) {
 }
 
 function inventoryPage(html, route) {
-  const all = descendants(parse(html))
+  const document = parse(html)
+  const all = descendants(document)
   const refresh = all.find((node) => node.nodeName === 'meta' && attribute(node, 'http-equiv') === 'refresh')
   if (refresh) return { redirect: resolveUrl(attribute(refresh, 'content').replace(/^.*?url=/i, ''), route) }
   if (OPAQUE_ROUTES.test(route)) return { opaque: true }
@@ -81,6 +88,7 @@ function inventoryPage(html, route) {
     title: normalizeText(textOf(all.find((node) => node.nodeName === 'title') || {})),
     // A file: link is the path of a local checkout, not a published source.
     source: source?.startsWith('file:') ? null : source || null,
+    references: [...new Set(referencesOf(document).map((url) => resolveUrl(url, route)))],
     anchors: ids(all),
     contentAnchors: ids(content),
     headings: named('h1', 'h2', 'h3', 'h4', 'h5', 'h6').map((node) => `${node.nodeName} ${normalizeText(textOf(node))}`),
@@ -109,7 +117,7 @@ function brokenReferences({ pages, assets }) {
   const files = new Set([...Object.keys(pages), ...assets])
   const broken = []
   for (const [route, page] of Object.entries(pages)) {
-    for (const reference of new Set([...(page.links || []), ...(page.images || []), ...(page.redirect ? [page.redirect] : [])])) {
+    for (const reference of page.redirect ? [page.redirect] : page.references || []) {
       if (!reference.startsWith('/')) continue
       const [, target, anchor] = reference.match(/^([^?#]*)(?:\?[^#]*)?(?:#(.*))?$/s)
       if (!files.has(target)) broken.push(`${route}: missing file ${target}`)
@@ -121,11 +129,17 @@ function brokenReferences({ pages, assets }) {
   return broken
 }
 
-// Compares two inventories. A subset of the routes can be compared while a renderer is a prototype.
-function compareInventories(baseline, candidate, routes = Object.keys(baseline.pages)) {
+function newBrokenReferences(baseline, candidate) {
+  const known = new Set(brokenReferences(baseline))
+  return brokenReferences(candidate).filter((line) => !known.has(line))
+}
+
+// Compares two inventories. A subset of the routes can be compared while a renderer is a prototype:
+// its site is not complete, so the files and references of the whole site are not compared.
+function compareInventories(baseline, candidate, subset) {
   const differences = []
   const add = (category, route, detail) => differences.push({ category, route, detail })
-  for (const route of routes) {
+  for (const route of subset || Object.keys(baseline.pages)) {
     const before = baseline.pages[route]
     const after = candidate.pages[route]
     if (!after) {
@@ -156,7 +170,22 @@ function compareInventories(baseline, candidate, routes = Object.keys(baseline.p
       }
     }
   }
+  if (subset) return differences
+
+  // The theme and the search index have other files with each renderer. A reference to one that is missing is broken.
+  const files = new Set(candidate.assets)
+  for (const asset of baseline.assets) {
+    if (/^\/(ocpi|api)\//.test(asset) && !files.has(asset)) add('asset', asset, 'missing')
+  }
+  for (const line of newBrokenReferences(baseline, candidate)) {
+    const [route, detail] = line.split(/: (.*)/s)
+    add('broken', route, detail)
+  }
   return differences
+}
+
+function readInventory(source) {
+  return fs.statSync(source).isDirectory() ? inventorySite(source) : JSON.parse(fs.readFileSync(source, 'utf8'))
 }
 
 function main([command, ...args]) {
@@ -167,20 +196,26 @@ function main([command, ...args]) {
     return
   }
   if (command === 'check' && args.length === 1) {
-    const broken = brokenReferences(inventorySite(args[0]))
+    const broken = brokenReferences(readInventory(args[0]))
     for (const line of broken) console.log(line)
     console.log(`${broken.length} broken references`)
     return
   }
+  if (command === 'check' && args.length === 2) {
+    const broken = newBrokenReferences(readInventory(args[1]), readInventory(args[0]))
+    for (const line of broken) console.log(line)
+    console.log(`${broken.length} new broken references`)
+    process.exitCode = broken.length ? 1 : 0
+    return
+  }
   if (command === 'compare' && args.length === 2) {
-    const read = (source) => fs.statSync(source).isDirectory() ? inventorySite(source) : JSON.parse(fs.readFileSync(source, 'utf8'))
-    const differences = compareInventories(read(args[0]), read(args[1]))
+    const differences = compareInventories(readInventory(args[0]), readInventory(args[1]))
     for (const { category, route, detail } of differences) console.log(`${category}\t${route}\t${detail}`)
     console.log(`${differences.length} differences`)
     process.exitCode = differences.length ? 1 : 0
     return
   }
-  console.error('Usage: site-inventory.js create <site> <output.json> | check <site> | compare <baseline> <candidate>')
+  console.error('Usage: site-inventory.js create <site> <output.json> | check <site> [baseline] | compare <baseline> <candidate>')
   process.exitCode = 2
 }
 

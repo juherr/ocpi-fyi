@@ -11,8 +11,12 @@ function site(article, extra = {}) {
   return { pages: { [ROUTE]: inventoryPage(html, ROUTE), ...extra }, assets: [] }
 }
 
+// The files that the articles of these tests refer to.
+const FILES = ['/x.html', '/a.html', '/b.html', '/ocpi/2.3.0/spec/a.html', '/ocpi/2.3.0/spec/b.html']
+
 function categories(before, after) {
-  return compareInventories(site(before), site(after)).map(({ category }) => category)
+  const withFiles = (article) => ({ ...site(article), assets: FILES })
+  return compareInventories(withFiles(before), withFiles(after)).map(({ category }) => category)
 }
 
 test('the same content with another markup has no difference', () => {
@@ -44,8 +48,8 @@ test('a table keeps its cell boundaries, columns and spans', () => {
 
 test('a changed source link or redirect target is a difference', () => {
   const compare = (before, after) => compareInventories(
-    { pages: { [ROUTE]: inventoryPage(before, ROUTE) }, assets: [] },
-    { pages: { [ROUTE]: inventoryPage(after, ROUTE) }, assets: [] }
+    { pages: { [ROUTE]: inventoryPage(before, ROUTE) }, assets: FILES },
+    { pages: { [ROUTE]: inventoryPage(after, ROUTE) }, assets: FILES }
   ).map(({ category }) => category)
   const edit = (url) => `<div class="edit-this-page"><a href="${url}">Edit</a></div><article class="doc">Text</article>`
   const redirect = (url) => `<meta http-equiv="refresh" content="0; url=${url}">`
@@ -67,6 +71,31 @@ test('a reference keeps its whole fragment, and its query is not part of the fil
   const inventory = site('<a href="#a%23b">a</a><a href="/x.html?q=1">b</a><p id="a#b"></p>')
   inventory.assets.push('/x.html')
   assert.deepEqual(brokenReferences(inventory), [])
+})
+
+test('a missing image or API file is a difference, a file of the theme is not', () => {
+  const [before, after] = [site(''), site('')]
+  before.assets.push('/ocpi/2.3.0/_images/a.svg', '/api/2.3.0/swagger/openapi.yaml', '/_/css/site.css')
+  assert.deepEqual(compareInventories(before, after).map(({ category, route }) => `${category} ${route}`), [
+    'asset /ocpi/2.3.0/_images/a.svg',
+    'asset /api/2.3.0/swagger/openapi.yaml'
+  ])
+})
+
+test('a new broken reference is a difference, even when another one was repaired', () => {
+  const before = site('<img src="/diagram.svg"><a href="/old.html">old</a>')
+  const after = site('<img src="/diagram.svg"><a href="/old.html">old</a>')
+  before.assets.push('/x.html', '/diagram.svg')
+  after.assets.push('/x.html', '/old.html')
+  assert.equal(brokenReferences(before).length, brokenReferences(after).length)
+  assert.deepEqual(compareInventories(before, after), [{ category: 'broken', route: ROUTE, detail: 'missing file /diagram.svg' }])
+  assert.deepEqual(compareInventories(before, before), [])
+  assert.deepEqual(compareInventories(before, after, [ROUTE]), [])
+})
+
+test('references outside the article are checked', () => {
+  const page = inventoryPage('<head><link rel="stylesheet" href="/a.css"></head><nav><a href="/b.html">b</a></nav><article class="doc"></article><script src="/c.js"></script>', ROUTE)
+  assert.deepEqual(brokenReferences({ pages: { [ROUTE]: page }, assets: [] }), ['/a.css', '/b.html', '/c.js'].map((file) => `${ROUTE}: missing file ${file}`))
 })
 
 test('a redirect page records its target', () => {
