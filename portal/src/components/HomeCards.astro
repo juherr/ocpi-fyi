@@ -1,0 +1,18 @@
+---
+import { pageUrl, type Version } from '../lib/site'
+
+const { version } = Astro.props as { version: Version }
+const cards = [
+  { title: 'Specification', text: 'Read the protocol, module by module.', url: pageUrl(version.id, 'spec/introduction') },
+  ...(version.hasApi ? [
+    { title: 'API reference', text: 'Every endpoint and object, from the OpenAPI description.', url: `/api/${version.id}/` },
+    { title: 'Swagger UI', text: 'Browse the operations and download the OpenAPI file.', url: `/api/${version.id}/swagger/` }
+  ] : []),
+  { title: 'Migration', text: 'Move from another version or edition.', url: pageUrl(version.id, 'migration') },
+  { title: 'Libraries', text: 'Open source SDKs and tools, by technology.', url: pageUrl(version.id, 'library') },
+  { title: 'Services', text: 'Commercial platforms and services that support OCPI.', url: pageUrl(version.id, 'services') }
+]
+---
+<nav class="cards" aria-label="Start here" data-pagefind-ignore="all">
+  {cards.map(({ title, text, url }) => <a href={url}><strong>{title}</strong><span>{text}</span></a>)}
+</nav>

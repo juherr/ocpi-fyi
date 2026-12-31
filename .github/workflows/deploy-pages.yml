@@ -16,6 +16,7 @@ on:
       - '.github/workflows/deploy-pages.yml'
       - 'tools/generate-antora-components.js'
       - 'tools/catalogues.js'
+      - 'tools/site-output.js'
       - 'tools/build-redoc.js'
       - 'tools/build-openapi-diff.js'
       - 'tools/openapi-diff-config.js'

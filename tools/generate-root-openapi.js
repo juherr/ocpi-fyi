@@ -1,7 +1,7 @@
 // Generates a root OpenAPI spec (openapi.yaml) by aggregating paths from OCPI module specs.
 // Usage:
 //   node tools/generate-root-openapi.js 2.3.0
-//   node tools/generate-root-openapi.js 2.3.0 --output public/api/.cache/aggregates/ocpi-2.3.0/openapi.yaml
+//   node tools/generate-root-openapi.js 2.3.0 --output .cache/api/aggregates/ocpi-2.3.0/openapi.yaml
 //   node tools/generate-root-openapi.js 2.3.0 --check
 //   OCPI_VERSION=2.3.0 node tools/generate-root-openapi.js
 //

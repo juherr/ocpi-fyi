@@ -3,6 +3,8 @@ site:
   start_page: ocpi::index.adoc
 
 content:
+  # The components are generated and not in Git: only a page with an upstream-edit-url has a source to edit.
+  edit_url: false
   sources:
     - url: .
       branches: HEAD

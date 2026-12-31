@@ -1,0 +1,13 @@
+---
+import type { Heading } from '../lib/render'
+
+const { headings } = Astro.props as { headings: Heading[] }
+---
+<aside class="toc" data-pagefind-ignore="all">
+  {headings.length > 1 && (
+    <nav aria-label="On this page">
+      <p>On this page</p>
+      <ul>{headings.map(({ id, text, depth }) => <li class={`depth-${depth}`}><a href={`#${id}`}>{text}</a></li>)}</ul>
+    </nav>
+  )}
+</aside>

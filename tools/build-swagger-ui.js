@@ -1,10 +1,10 @@
 // tools/build-swagger-ui.js
 // Build a static Swagger UI site for OCPI OpenAPI specs, compatible with multi-version layout.
 // Output structure:
-//   public/api/<version>/swagger/index.html
-//   public/api/<version>/swagger/openapi.yaml            (bundled, recommended)
-//   public/api/<version>/swagger/(swagger-ui assets...)
-//   (optional) public/api/<version>/swagger/openapi.raw.yaml (root with refs)
+//   /api/<version>/swagger/index.html
+//   /api/<version>/swagger/openapi.yaml            (bundled, recommended)
+//   /api/<version>/swagger/(swagger-ui assets...)
+//   (optional) /api/<version>/swagger/openapi.raw.yaml (root with refs)
 //
 // Usage:
 //   npm ci
@@ -13,7 +13,7 @@
 //
 // Assumptions:
 // - For each version V, you have a folder: openapi/ocpi-V/
-// - Each root aggregate is generated in the public cache without changing tracked source files
+// - Each root aggregate is generated in the .cache/api folder without changing tracked source files
 // - You want one page per version (no version selector)
 //
 // Notes:
@@ -30,8 +30,8 @@ const swaggerUiDistDir = path.dirname(require.resolve("swagger-ui-dist/package.j
 const swaggerUiAssetsDir = swaggerUiDistDir; // contains swagger-ui.css/js files
 
 const ROOT_DIR = process.cwd();
-const PUBLIC_API_DIR = path.join(ROOT_DIR, "public", "api");
-const AGGREGATE_CACHE_DIR = path.join(PUBLIC_API_DIR, ".cache", "aggregates");
+const { API_CACHE_DIR, SITE_API_DIR: PUBLIC_API_DIR } = require("./site-output");
+const AGGREGATE_CACHE_DIR = path.join(API_CACHE_DIR, "aggregates");
 const REDOCLY = path.join(ROOT_DIR, "node_modules", ".bin", "redocly");
 
 // ---- Helpers ----------------------------------------------------------------
@@ -396,7 +396,7 @@ function main() {
     }
     ensureDir(outDir);
 
-    // 1) Copy Swagger UI static assets to public/api/<version>/swagger/
+    // 1) Copy Swagger UI static assets to /api/<version>/swagger/
     copyDirFlat(swaggerUiAssetsDir, outDir);
 
     // 2) Bundle the root spec to avoid $ref HTTP resolution issues in browsers
@@ -410,10 +410,10 @@ function main() {
     // 3) Generate index.html for this version (no version selector)
     writeFile(path.join(outDir, "index.html"), generateIndexHtml(version));
 
-    console.log(`Built Swagger UI for OCPI ${version}: public/api/${version}/swagger/index.html`);
+    console.log(`Built Swagger UI for OCPI ${version}: /api/${version}/swagger/index.html`);
   }
 
-  console.log("\nSwagger UI pages are available under public/api/<version>/swagger/");
+  console.log("\nSwagger UI pages are available under /api/<version>/swagger/");
 }
 
 main();

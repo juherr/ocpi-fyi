@@ -134,12 +134,10 @@ function newBrokenReferences(baseline, candidate) {
   return brokenReferences(candidate).filter((line) => !known.has(line))
 }
 
-// Compares two inventories. A subset of the routes can be compared while a renderer is a prototype:
-// its site is not complete, so the files and references of the whole site are not compared.
-function compareInventories(baseline, candidate, subset) {
+function compareInventories(baseline, candidate) {
   const differences = []
   const add = (category, route, detail) => differences.push({ category, route, detail })
-  for (const route of subset || Object.keys(baseline.pages)) {
+  for (const route of Object.keys(baseline.pages)) {
     const before = baseline.pages[route]
     const after = candidate.pages[route]
     if (!after) {
@@ -170,8 +168,6 @@ function compareInventories(baseline, candidate, subset) {
       }
     }
   }
-  if (subset) return differences
-
   // The theme and the search index have other files with each renderer. A reference to one that is missing is broken.
   const files = new Set(candidate.assets)
   for (const asset of baseline.assets) {
@@ -182,6 +178,26 @@ function compareInventories(baseline, candidate, subset) {
     add('broken', route, detail)
   }
   return differences
+}
+
+// The addresses of the published site that the candidate does not have: pages, anchors and files.
+function lostAddresses(published, candidate) {
+  const files = new Set(candidate.assets)
+  const pages = Object.entries(published.pages).flatMap(([route, before]) => {
+    const after = candidate.pages[route]
+    if (!after) return [route]
+    if (!before.contentAnchors) return []
+    // A redirect page does not pass on the fragment, so all its former anchors are lost.
+    const anchors = new Set(after.anchors)
+    return before.contentAnchors.filter((anchor) => !anchors.has(anchor)).map((anchor) => `${route}#${anchor}`)
+  })
+  return [...pages, ...published.assets.filter((asset) => /^\/(ocpi|api)\//.test(asset) && !files.has(asset))]
+}
+
+// A list has one entry per line. Empty lines and lines that start with # are comments.
+function compareWithList(entries, content) {
+  const listed = content.split('\n').map((line) => line.trim()).filter((line) => line && !line.startsWith('#'))
+  return { unlisted: entries.filter((entry) => !listed.includes(entry)), outdated: listed.filter((entry) => !entries.includes(entry)) }
 }
 
 function readInventory(source) {
@@ -195,17 +211,23 @@ function main([command, ...args]) {
     console.log(`${Object.keys(inventory.pages).length} pages, ${inventory.assets.length} assets`)
     return
   }
-  if (command === 'check' && args.length === 1) {
+  if (command === 'check' && (args.length === 2 || (args.length === 3 && args[2] === '--update'))) {
     const broken = brokenReferences(readInventory(args[0]))
-    for (const line of broken) console.log(line)
-    console.log(`${broken.length} broken references`)
+    if (args[2]) fs.writeFileSync(args[1], broken.map((line) => `${line}\n`).join(''))
+    const { unlisted, outdated } = compareWithList(broken, fs.readFileSync(args[1], 'utf8'))
+    for (const line of unlisted) console.log(`new\t${line}`)
+    for (const line of outdated) console.log(`repaired, remove it from ${args[1]}\t${line}`)
+    console.log(`${broken.length} broken references, ${unlisted.length} new, ${outdated.length} repaired`)
+    process.exitCode = unlisted.length || outdated.length ? 1 : 0
     return
   }
-  if (command === 'check' && args.length === 2) {
-    const broken = newBrokenReferences(readInventory(args[1]), readInventory(args[0]))
-    for (const line of broken) console.log(line)
-    console.log(`${broken.length} new broken references`)
-    process.exitCode = broken.length ? 1 : 0
+  if (command === 'lost' && args.length === 3) {
+    const lost = lostAddresses(readInventory(args[0]), readInventory(args[1]))
+    // An accepted removal stays harmless in the list once it is published.
+    const { unlisted } = compareWithList(lost, fs.readFileSync(args[2], 'utf8'))
+    for (const address of unlisted) console.log(address)
+    console.log(`${unlisted.length} published addresses lost, ${lost.length - unlisted.length} accepted`)
+    process.exitCode = unlisted.length ? 1 : 0
     return
   }
   if (command === 'compare' && args.length === 2) {
@@ -215,10 +237,10 @@ function main([command, ...args]) {
     process.exitCode = differences.length ? 1 : 0
     return
   }
-  console.error('Usage: site-inventory.js create <site> <output.json> | check <site> [baseline] | compare <baseline> <candidate>')
+  console.error('Usage: site-inventory.js create <site> <output.json> | check <site> <known.txt> [--update] | lost <published> <candidate> <accepted.txt> | compare <baseline> <candidate>')
   process.exitCode = 2
 }
 
 if (require.main === module) main(process.argv.slice(2))
 
-module.exports = { brokenReferences, compareInventories, inventoryPage, inventorySite }
+module.exports = { brokenReferences, compareInventories, compareWithList, inventoryPage, inventorySite, lostAddresses }

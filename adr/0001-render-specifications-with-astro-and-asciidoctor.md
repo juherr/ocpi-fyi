@@ -22,7 +22,7 @@ Three things cost maintenance today:
 
 ## Evidence
 
-`spikes/astro` builds options 2 and 3. `tools/site-inventory.js` compares each result with the Antora site: routes, anchors, headings, links, images, tables, code, admonitions, source links and full text of each article.
+A prototype (`spikes/astro`, in the history until `portal/` replaced it) built options 2 and 3. `tools/site-inventory.js` compares each result with the Antora site: routes, anchors, headings, links, images, tables, code, admonitions, source links and full text of each article.
 
 | Measure, on the 78 specification and extension pages | Hybrid | Native |
 | --- | --- | --- |
@@ -75,21 +75,26 @@ The remaining work is what Antora gives for free:
 
 **Reasons not to go**: the current site works, its build takes about 20 seconds, and the work above changes nothing for a reader until the portal pages improve. If no change to the portal is planned, option 1 with a pinned theme costs less.
 
+## Outcome
+
+`portal/` renders the 111 pages of the site, not only the 78 of the prototype, and the comparison finds no difference. The missing `preamble` anchor is there because the portal renders the whole page instead of its included part.
+
 ## What blocks the removal of Antora
 
-- The complete site, not only its articles, passes `tools/site-inventory.js compare` in CI. The command fails on a missing file and on any reference that is broken in the candidate and not in the Antora site.
-- Search results and the version filter work on the new pages.
+- The portal passes `npm run compare:portal` in CI: no missing page, article anchor or file under `/ocpi/` and `/api/`, and no new broken reference, compared with the Antora site of the same commit.
+- The source of both sites passes `npm run check:published` and `npm run check:site` in CI: none of these addresses of the base branch is lost, except the removals accepted in `tools/accepted-removals.txt`, and the broken references are those of `tools/known-broken-references.txt`.
+- The browser tests pass, diagrams, search and version filter included.
+- The portal builds from a clean clone and from a Git worktree.
+- The findings of `npm audit` have been reviewed. On 2026-12-31 there are 9. Seven run during the build only, on reviewed sources: `glob` through OpenAPI Generator CLI, and `svgo` with its dependencies through Astro. The other two have a low severity: `katex` through Mermaid, for formulas that no diagram uses.
+- The rollback has been tried: run the previous workflow again, or revert the workflow change.
 - The production switch has its own approval. The rollback is a revert of the workflow change, since Antora stays in the repository until #38.
 
 ## Reproduce
 
 ```bash
 npm ci && npm run build:site
-cd spikes/astro && npm ci
-export ALL_PAGES=1   # without it: the nine representative pages
-RENDERER=antora npm run build
-RENDERER=asciidoctor npm run build
-npm run compare
+npm run build:portal
+npm run compare:portal
 ```
 
-The baseline commit is the one that adds this file. To keep a baseline, return to the root of the repository and run `node tools/site-inventory.js create public baseline.json`, then compare a later build with `node tools/site-inventory.js compare baseline.json public`.
+The baseline commit is the one that adds this file. To keep a baseline, run `node tools/site-inventory.js create public baseline.json`, then compare a later build with `node tools/site-inventory.js compare baseline.json public`.

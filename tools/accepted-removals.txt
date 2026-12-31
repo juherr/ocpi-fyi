@@ -1,0 +1,2 @@
+# Published addresses that were removed on purpose. `npm run check:published` accepts them.
+# One address per line, below a comment with the reason, for example: /ocpi/2.3.0/page.html#anchor
