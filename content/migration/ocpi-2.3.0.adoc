@@ -17,7 +17,7 @@ There is no official guide for a direct move. Read the xref:2.2.1@ocpi::migratio
 
 Both editions describe the same protocol version: the versions endpoint still announces `2.3.0`, and nothing in a request tells the edition of the other party. Do not expect every partner to follow Edition 2.
 
-This checklist compares the `v2.3.0-ed1` and `2.3.0-ed2` tags. "Receive" and "send" tell which side has to change first.
+This checklist compares the `v2.3.0-ed1` and `2.3.0-ed2` tags. "Receive first" means that a party accepts the new values before any partner sends them.
 
 [cols="2,3,3", options="header"]
 |===
