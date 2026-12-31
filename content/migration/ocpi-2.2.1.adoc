@@ -44,7 +44,7 @@ A 2.1.1 message is not a valid 2.2.1 message. These changes break every implemen
 | <<step-commands,5>>
 |===
 
-ChargingProfiles, HubClientInfo, charging preferences, credit CDRs and signed meter data are new. They can wait: see <<step-new,step 6>>.
+ChargingProfiles, HubClientInfo, charging preferences and signed meter data are new. They can wait: see <<step-new,step 6>>. <<credit-cdrs,Credit CDRs>> are also new, but an eMSP has to be ready to receive them.
 
 [#step-prepare]
 === Step 1: prepare
@@ -54,7 +54,14 @@ ChargingProfiles, HubClientInfo, charging preferences, credit CDRs and signed me
 . Check your data against the two problems below. They need a decision before you write code.
 
 *Identifiers of more than 36 characters.* 2.1.1 allows 39 characters for the `id` of a Location and the `uid` of an EVSE. 2.2.1 allows 36. +
-_Suggestion_: do not cut the values, because two of them could become equal. Give the long ones a new identifier, and keep a table that links the old and the new one.
+Both specifications say that these identifiers can never be changed, modified or renamed. So OCPI has no operation to shorten them, and a partner sees a new identifier as a new object. +
+_Suggestion_: this workaround is a migration strategy, not a rename that OCPI defines. Agree on it with each partner.
+
+* Do not cut the values, because two of them could become equal. Give each long one a second identifier for 2.2.1 only, and keep a table that links the two. Never reuse or change this second identifier.
+* Keep the old identifier in 2.1.1 as long as this version is in service.
+* Translate every reference in both directions: the URLs of Locations, EVSEs and Connectors, the `location_id` and `evse_uid` of commands and Sessions, the CdrLocation of CDRs, and the LocationReferences of authorizations.
+* Tell the partner which old and new identifiers are the same place. Otherwise it can show the Location twice, or lose the link with an active session.
+* Agree on how the partner retires the old objects after the switch. OCPI does not delete a Location or an EVSE: the EVSE gets the status `REMOVED`. Do not send this status for an EVSE that 2.1.1 still uses.
 
 *Identifiers that differ only by case.* Most identifiers go from `string` to xref:spec/types.adoc#types_cistring_type[CiString], which is case-insensitive. `Tariff1` and `TARIFF1` are now the same Tariff. +
 _Suggestion_: search for these duplicates in your database. Compare without case, but send the value as you received it.
@@ -72,19 +79,46 @@ OCPI 2.1.1   Authorization: Token example-token
 OCPI 2.2.1   Authorization: Token ZXhhbXBsZS10b2tlbg==
 ----
 
-Two traps:
+Three traps:
 
-* Some 2.1.1 and 2.2 implementations encode the token and others do not. The specification proposes trial and error, or a setting for each partner. +
-_Suggestion_: when you receive a request, look for the value as it is, then for the decoded value. When you send, use a setting for each partner.
+* Some 2.1.1 and 2.2 implementations encode the token and others do not. The specification proposes trial and error, or a setting for each partner. On a 2.2.1 connection, the encoding is mandatory: do not accept a token that is not encoded. +
+_Suggestion_: for the older connections, store the encoding of each partner as an explicit setting. Avoid trial and error when you receive a request: the encoded token of one partner can be the plain token of another one, so the first match can be the wrong partner. If you cannot avoid it, check both forms among the older connections only, and refuse the request when they match different partners.
+* The versions endpoint is common to all versions. Until the switch, expect a partner to call it with the encoding of its older connection.
 * The example of the specification, `ZXhhbXBsZS10b2tlbgo=`, contains a line break after `example-token`. The `echo` command adds it. Use `printf` instead, and do not use the example as a test value.
 
 *Message IDs.* Every request has the xref:spec/transport_and_format.adoc#transport_and_format_unique_messageg_ids[`X-Request-ID` and `X-Correlation-ID`] headers, and the response returns the same values. A hub creates a new `X-Request-ID` when it forwards a request, and keeps the `X-Correlation-ID`.
 
 *Routing headers.* Four headers, `OCPI-to-party-id`, `OCPI-to-country-code`, `OCPI-from-party-id` and `OCPI-from-country-code`, tell which party sends the message and which one receives it.
 
-* Use them in the functional modules, such as Locations or Tokens. The response swaps the `to` and `from` values.
-* Do not use them with Credentials, Versions and HubClientInfo.
-* The only exception is a direct connection where each side has one party and one role. +
+Every implementation has to support them in the functional modules, such as Locations or Tokens. That does not mean that every request has all four. They are not used with Credentials, Versions and HubClientInfo.
+
+[cols="3,2,2,4", options="header"]
+|===
+| Request | `OCPI-to-` | `OCPI-from-` | Rule
+
+| From one party to another, directly or through a hub
+| Receiving party
+| Requesting party
+| The response swaps the two.
+
+| xref:spec/transport_and_format.adoc#transport_and_format_message_routing_open_routing_request[Open Routing Request] to a hub
+| Omitted
+| Requesting party
+| The hub finds the receiver, and adds the `to` headers when it forwards the request. Possible for `POST`, `PUT`, `PATCH`, `DELETE`, and `GET` of one object. A hub must not refuse a request because these headers are missing.
+
+| xref:spec/transport_and_format.adoc#transport_and_format_message_routing_broadcast_push[Broadcast Push] to a hub
+| Hub
+| Requesting party
+| The hub sends the data to all parties with the opposite role, with itself in the `from` headers. The receiver answers to the hub. Never with `GET`.
+
+| xref:spec/transport_and_format.adoc#transport_and_format_get_all_via_hubs[GET All] from a hub
+| Hub
+| Requesting party
+| The hub answers with the objects of several parties.
+|===
+
+* After a Broadcast Push or a GET All, the `from` headers name the hub, not the owner of the data. Read the owner in the `country_code` and `party_id` of the object. In a push, the URL also keeps those of the owner.
+* A direct connection where each side has one party and one role does not need the headers. +
 _Suggestion_: send them there too. You will not have to change anything for a second party or a hub.
 
 *Smaller changes:*
@@ -151,7 +185,29 @@ A platform that is both CPO and eMSP lists a module twice, once for each role. S
 [#step-objects]
 === Step 4: convert the objects
 
-Add the `country_code` and `party_id` of the owner to every Location, Session, CDR, Tariff and Token. In a push, they must have the same values as in the URL.
+Add the `country_code` and `party_id` of the owner to every Location, Session, CDR, Tariff and Token.
+
+* When the URL of a push contains them, as for Locations, Sessions, Tariffs and Tokens, the object must have the same values.
+* CDRs are different: the CPO sends them with xref:spec/mod_cdrs.adoc#mod_cdrs_post_method[`POST`] to the CDRs endpoint of the eMSP, and the URL does not contain the party. Read the owner in the CDR.
+
+*Update the keys of your database too.* One connection can now carry the objects of several parties, so an `id` alone no longer identifies an object. New fields without new keys let the object of one party replace the object of another one.
+
+[cols="2,4", options="header"]
+|===
+| Object | Key
+
+| Location, Session, Tariff, CDR
+| `country_code`, `party_id`, `id`
+
+| EVSE
+| `country_code`, `party_id`, `uid`
+
+| Token
+| `country_code`, `party_id`, `uid`, `type`
+|===
+
+The specification requires this key for a CDR. For the other objects, it says that the identifier is unique within the platform of the owner. +
+_Suggestion_: use these keys for all of them, in the unique indexes, the searches, the caches and the detection of duplicates. Compare them without case.
 
 Amounts that were a `number` become a xref:spec/types.adoc#types_price_class[Price]. The 2.1.1 amounts exclude VAT, so `2.50` becomes `{ "excl_vat": 2.50 }`. Add `incl_vat` only when you know the VAT.
 
@@ -335,6 +391,14 @@ Reference: xref:spec/mod_sessions.adoc#mod_sessions_session_object[Session].
 | `end_date_time`
 | Rename.
 
+| `id`, 36 characters
+| 39 characters
+| Extend the columns and the validators of the receiver. Only a credit CDR can use more than 36 characters.
+
+| No credit CDR
+| `credit`, `credit_reference_id`
+| See <<credit-cdrs,credit CDRs>>.
+
 | `auth_id`
 | `cdr_token`
 | As for Sessions.
@@ -367,6 +431,45 @@ Reference: xref:spec/mod_sessions.adoc#mod_sessions_session_object[Session].
 CdrLocation keeps 45 characters for the address, and 20 for `state`, while a Location allows 255 and 45. Shorten the longer values when you create the CDR.
 
 Reference: xref:spec/mod_cdrs.adoc#mod_cdrs_cdr_object[CDR].
+
+[#credit-cdrs]
+===== Credit CDRs
+
+A CDR cannot be changed or deleted. To correct one, the CPO sends a xref:spec/mod_cdrs.adoc#mod_cdrs_credit_cdrs[credit CDR], then, if needed, a new CDR. An eMSP can receive one from its first 2.2.1 partner.
+
+[cols="2,2,2,2", options="header"]
+|===
+| Field | Original CDR | Credit CDR | New CDR
+
+| `id`
+| `CDR-1`, up to 36 characters
+| `CDR-1-C`, a different value, up to 39 characters
+| `CDR-2`, another value, up to 36 characters
+
+| `credit`
+| Omitted
+| `true`
+| Omitted
+
+| `credit_reference_id`
+| Omitted
+| `CDR-1`, the `id` of the original CDR
+| Omitted
+
+| `total_cost`
+| `{ "excl_vat": 10.00 }`
+| `{ "excl_vat": -10.00 }`
+| The corrected cost
+
+| All other fields
+| Original values
+| The same values, not negated
+| The corrected values
+|===
+
+* Accept 39 characters in `id` and `credit_reference_id`. With the limit of 2.1.1, an original `id` of 36 characters with `-C` at the end is refused.
+* Only `total_cost` is negative. The energy, the times and the detailed costs, such as `total_energy_cost`, stay positive. When you add up CDRs, add the `total_cost` of a credit CDR, but subtract its other amounts. Or leave out both the original and its credit CDR.
+* Find the original with the `country_code` and `party_id` of the credit CDR, and its `credit_reference_id`.
 
 [#tariffs]
 ==== Tariffs
@@ -420,8 +523,8 @@ None of these is needed for a first 2.2.1 connection. Agree on them with each pa
 | Smart charging
 | The xref:spec/mod_charging_profiles.adoc#mod_charging_profiles_module[ChargingProfiles] module, and the xref:spec/mod_sessions.adoc#mod_sessions_set_charging_preferences[charging preferences] of a Session
 
-| Correct an invoice
-| xref:spec/mod_cdrs.adoc#mod_cdrs_credit_cdrs[Credit CDRs]. A receiver should support them from the start: `total_cost` is negative, but the energy and the times are those of the original CDR and must not count twice.
+| Correct an invoice, as a CPO
+| <<credit-cdrs,Credit CDRs>>. Sending them can wait, receiving them cannot.
 
 | Signed meter data, for example for the German _Eichrecht_
 | `signed_data` in the xref:spec/mod_cdrs.adoc#mod_cdrs_signed_data_class[CDR]
@@ -464,15 +567,19 @@ _Suggestions_ for the day of the switch:
 [#checklist]
 === Checklist before production
 
-* The `Authorization` header works with a partner that encodes the token and, if you have one, with a partner that does not.
+* A 2.2.1 request with a token that is not encoded is refused. The older partners work with the encoding in their setting.
+* Requests with all routing headers work. With a hub, an Open Routing Request, a Broadcast Push and a GET All work too.
 * Every response returns the `X-Request-ID` and `X-Correlation-ID` of its request.
 * Endpoints are found by `identifier` and `role`.
-* No Location `id` or EVSE `uid` has more than 36 characters, and no identifiers differ only by case.
+* No Location `id` or EVSE `uid` sent in 2.2.1 has more than 36 characters, and no identifiers differ only by case.
+* If you use second identifiers, a command, a Session and a CDR find the right EVSE in both versions.
 * Every object has the `country_code` and `party_id` of its owner.
+* Two parties can send an object with the same `id`, and both are kept.
 * `publish` and `time_zone` have a checked value for every Location.
 * Every new Session and CDR has a complete `cdr_token`.
 * The price of the same session is equal in both versions, or the difference is explained.
-* A credit CDR cancels the original one: its cost, its energy and its times.
+* A credit CDR is accepted with an `id` of 39 characters, and finds its original.
+* An original CDR, its credit CDR and the new CDR give the cost, the energy and the times of the new CDR only.
 * The result of a command arrives as a `CommandResult`, and the `timeout` is handled.
 * The switch and the way back have been tested with a partner.
 
