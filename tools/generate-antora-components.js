@@ -3,6 +3,7 @@ const path = require('path')
 const YAML = require('yaml')
 const { SERVICE_CATEGORY_ORDER, librariesForVersion, readLibraries, readServices, servicesForVersion } = require('./catalogues')
 const { OPENAPI_DIFF_BASELINES } = require('./openapi-diff-config')
+const { anchorBlock, createGithubSlugger, indexAnchors, qualifyReferences } = require('./spec-links')
 
 const ROOT_DIR = process.cwd()
 const SPECIFICATIONS_DIR = path.join(ROOT_DIR, 'specifications')
@@ -191,6 +192,7 @@ function convertMarkdownToAsciidoc(content) {
   const sourceLines = content.replace(/\r\n/g, '\n').split('\n')
   const output = []
   let inCodeBlock = false
+  const githubSlug = createGithubSlugger()
   const firstHeadingLevel = sourceLines.reduce((acc, line) => {
     if (acc) {
       return acc
@@ -234,6 +236,7 @@ function convertMarkdownToAsciidoc(content) {
       const normalizedLevel = firstHeadingLevel
         ? Math.max(2, heading[1].length - firstHeadingLevel + 2)
         : heading[1].length + 1
+      output.push(...anchorBlock(githubSlug(heading[2])))
       output.push(`${'='.repeat(normalizedLevel)} ${convertMarkdownInlineLinks(heading[2])}`)
       continue
     }
@@ -1092,13 +1095,14 @@ function syncVersion(versionInfo) {
 
   generateComponentPages(componentDir, version, docFiles, communityFiles)
 
-  for (const fileName of docFiles) {
-    const sourcePath = path.join(sourceDir, fileName)
+  const sources = Object.fromEntries(docFiles.map((fileName) => [fileName, fs.readFileSync(path.join(sourceDir, fileName), 'utf8')]))
+  const anchorsByFile = indexAnchors(sources)
+
+  for (const [fileName, sourceContent] of Object.entries(sources)) {
     const targetPath = path.join(partialsSourceDir, toAdocName(fileName))
-    const sourceContent = fs.readFileSync(sourcePath, 'utf8')
     const transformedContent = fileName.endsWith('.md')
       ? convertMarkdownToAsciidoc(sourceContent)
-      : rewriteAsciidocReferences(sourceContent)
+      : rewriteAsciidocReferences(qualifyReferences(sourceContent, fileName, anchorsByFile))
     writeFile(targetPath, transformedContent)
   }
 
