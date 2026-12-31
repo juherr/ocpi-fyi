@@ -1,6 +1,6 @@
 # Render the specifications with Astro and Asciidoctor.js
 
-- Status: proposed (Julien Herr decides; nothing in production changes before that)
+- Status: accepted by Julien Herr on 2026-12-31 (option 3, native). The production switch and the removal of Antora still need their own approval.
 - Date: 2026-12-31
 - Issues: [#33](https://github.com/juherr/ocpi-fyi/issues/33), [#34](https://github.com/juherr/ocpi-fyi/issues/34), [#38](https://github.com/juherr/ocpi-fyi/issues/38)
 
