@@ -1,11 +1,14 @@
 const fs = require('fs')
 const path = require('path')
+const YAML = require('yaml')
 const { OPENAPI_DIFF_BASELINES } = require('./openapi-diff-config')
 
 const ROOT_DIR = process.cwd()
 const SPECIFICATIONS_DIR = path.join(ROOT_DIR, 'specifications')
 const OUTPUT_ROOT = path.join(ROOT_DIR, 'antora', 'components')
 const OPENAPI_ROOT_DIR = path.join(ROOT_DIR, 'openapi')
+const UPSTREAM_REVISIONS_PATH = path.join(OPENAPI_ROOT_DIR, 'upstream-revisions.yaml')
+const MIGRATION_CONTENT_DIR = path.join(ROOT_DIR, 'content', 'migration')
 const SERVICES_CSV_PATH = path.join(ROOT_DIR, 'data', 'services.csv')
 
 const IGNORE_DOC_FILES = new Set([
@@ -44,12 +47,6 @@ const SERVICE_REQUIRED_COLUMNS = [
   'last_verified_date',
   'active',
 ]
-const UPSTREAM_BRANCHES = {
-  '2.3.0': 'release-2.3.0-bugfixes',
-  '2.2.1': 'release-2.2.1-bugfixes',
-  '2.2.0': 'release-2.2-bugfixes',
-  '2.1.1': 'release-2.1.1-bugfixes',
-}
 // Versions that include community extensions from specifications/community/
 const COMMUNITY_VERSIONS = new Set(['2.2.1', '2.3.0'])
 const LIBRARIES_BY_VERSION = {
@@ -512,13 +509,20 @@ function titleFromFilename(fileName) {
     .join(' ')
 }
 
+function readNormativeSources() {
+  const { versions } = YAML.parse(fs.readFileSync(UPSTREAM_REVISIONS_PATH, 'utf8'))
+  return Object.fromEntries(Object.entries(versions).map(([version, { sources }]) => [version, sources.normative]))
+}
+
+const NORMATIVE_SOURCES = readNormativeSources()
+
 function getUpstreamEditUrl(version, fileName) {
-  const branch = UPSTREAM_BRANCHES[version]
-  if (!branch) {
+  const source = NORMATIVE_SOURCES[version]
+  if (!source) {
     return null
   }
 
-  return `https://github.com/ocpi/ocpi/blob/${branch}/${fileName}`
+  return `${source.repository}/blob/${source.ref}/${fileName}`
 }
 
 function getCommunityEditUrl(fileName) {
@@ -1318,6 +1322,32 @@ function writeApiDiffPage(pagesDir, version) {
   writeFile(path.join(pagesDir, 'api-diff.adoc'), apiDiffPageContent(version))
 }
 
+function sourceLink(repository, { ref, commit }) {
+  return `${repository}/tree/${commit}[\`${ref}\` (${commit.slice(0, 7)})]`
+}
+
+function versionSourceSection(version) {
+  const source = NORMATIVE_SOURCES[version]
+  if (!source) {
+    return ''
+  }
+
+  const lines = ['== Source', '']
+  if (source.document_version) {
+    lines.push(`* Document: ${source.document_version}, edition ${source.edition}. An edition corrects the document: parties still negotiate version \`${version}\`.`)
+  }
+  lines.push(`* Imported from: ${sourceLink(source.repository, source)}`)
+  for (const previous of source.previous_editions || []) {
+    lines.push(`* Edition ${previous.edition}: ${sourceLink(source.repository, previous)}`)
+  }
+
+  return `\n${lines.join('\n')}\n`
+}
+
+function writeMigrationPage(pagesDir, version) {
+  fs.copyFileSync(path.join(MIGRATION_CONTENT_DIR, `ocpi-${version}.adoc`), path.join(pagesDir, 'migration.adoc'))
+}
+
 function writeVersionHomePage(pagesDir, version) {
   const notice = deprecatedNotice(version)
   const apiSection = versionApiSection(version)
@@ -1325,10 +1355,10 @@ function writeVersionHomePage(pagesDir, version) {
     path.join(pagesDir, 'index.adoc'),
     `= OCPI ${version}
 
-This documentation page is generated from the OCPI \`${version}\` release branch.${notice}
+This documentation is generated from the official OCPI \`${version}\` source.${notice}
 
-See xref:spec/introduction.adoc[Introduction] to start reading the specification.
-${apiSection}
+See xref:spec/introduction.adoc[Introduction] to start reading the specification, or xref:migration.adoc[Migration] to move from another version.
+${versionSourceSection(version)}${apiSection}
 `
   )
 }
@@ -1362,6 +1392,7 @@ function generateComponentPages(componentDir, version, asciidocFiles, communityF
   writeLibraryPage(pagesDir, version)
   writeServicesPage(pagesDir, version)
   writeApiDiffPage(pagesDir, version)
+  writeMigrationPage(pagesDir, version)
   writeCommunityPage(pagesDir)
   writeSponsorPage(pagesDir)
   writeAboutPage(pagesDir)
@@ -1418,6 +1449,7 @@ include::partial$src/community/${wrapperName}[]
   navLines.push('* xref:library.adoc[Library]')
   navLines.push('* xref:services.adoc[Services]')
   navLines.push('* xref:api-diff.adoc[API Diff]')
+  navLines.push('* xref:migration.adoc[Migration]')
   navLines.push('* xref:community.adoc[Community]')
   navLines.push('* xref:sponsor.adoc[Sponsor]')
   navLines.push('* xref:about.adoc[About]')
@@ -1435,11 +1467,12 @@ function generateFallbackComponent(componentDir, version) {
   writeLibraryPage(pagesDir, version)
   writeServicesPage(pagesDir, version)
   writeApiDiffPage(pagesDir, version)
+  writeMigrationPage(pagesDir, version)
   writeCommunityPage(pagesDir)
   writeSponsorPage(pagesDir)
   writeAboutPage(pagesDir)
 
-  writeFile(path.join(moduleRoot, 'nav.adoc'), '* xref:index.adoc[Home]\n* xref:library.adoc[Library]\n* xref:services.adoc[Services]\n* xref:api-diff.adoc[API Diff]\n* xref:community.adoc[Community]\n* xref:sponsor.adoc[Sponsor]\n* xref:about.adoc[About]\n')
+  writeFile(path.join(moduleRoot, 'nav.adoc'), '* xref:index.adoc[Home]\n* xref:library.adoc[Library]\n* xref:services.adoc[Services]\n* xref:api-diff.adoc[API Diff]\n* xref:migration.adoc[Migration]\n* xref:community.adoc[Community]\n* xref:sponsor.adoc[Sponsor]\n* xref:about.adoc[About]\n')
 }
 
 function syncVersion(versionInfo) {

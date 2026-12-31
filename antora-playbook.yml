@@ -49,6 +49,7 @@ asciidoc:
     token_endpoint_url: '/tokens'
     tariffs_endpoint_url: '/tariffs'
     chargingprofiles_endpoint_url: '/chargingprofiles/'
+    invoice_reconciliation_endpoint_url: '/invoicereconciliation'
     payments_terminals_endpoint_url: '/payments/terminals'
     payments_financial_advice_confirmation_endpoint_url: '/payments/financial_advice_confirmations'
 

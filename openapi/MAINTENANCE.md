@@ -12,6 +12,7 @@ This guide explains when and how to use the repository's OpenAPI maintenance too
 | Checking repository-specific choices | `npm run test:openapi-invariants` | Checks canonical references, licenses, enum descriptions, compatibility routes, add-on exclusions, coordinate constraints, and pinned upstream revisions. |
 | Building outside a Git worktree | `npm run build:site` | Builds Antora, Redoc, API diffs, Swagger UI, and Pagefind directly. |
 | Building in a Conductor workspace | `npm run build:site:worktree` | Builds from a temporary standalone clone because Antora cannot use the worktree's `.git` pointer as a local content source. |
+| Looking for official changes | `npm run check:upstream` | Compares the pinned revisions and the reviewed tags with the official repositories. Exit code 1 means that something changed. |
 | Preparing to commit or push | `npm run check:github` | Reports the current branch, upstream state, remote delta, worktree state, and pull request. |
 | Publishing a committed branch | `npm run publish:pr -- --title "..." --body-file <path>` | Pushes the branch, waits for GitHub consistency, verifies that it is ahead of `main`, and creates the pull request with bounded retries. |
 
@@ -46,13 +47,12 @@ When a scanner proposes a finite array bound, stricter regex, closed enum, or ro
 
 Update `upstream-revisions.yaml` only after reviewing the new upstream content. Record full 40-character commit hashes rather than branch-only references.
 
-Use the following commands to resolve the current commits:
+`npm run check:upstream` lists the pinned refs that moved, with a link to each comparison, and the official tags that nobody reviewed yet. `.github/workflows/upstream-revisions.yml` runs it every Monday and reports the result in one issue. Neither changes a file.
 
-```bash
-git ls-remote https://github.com/ocpi/openapi-specification.git refs/heads/main
-git ls-remote https://github.com/ocpi/ocpi.git refs/heads/release-2.2.1-bugfixes
-git ls-remote https://github.com/ocpi/ocpi.git refs/heads/2.3.0/release/core
-```
+1. Read each change. For a new tag, decide whether it replaces a pinned source, then add it to `reviewed_tags` in both cases.
+2. Import a normative change with `git subtree pull` from the same ref, so that the site and the audit use the same text.
+3. When a new edition replaces the current one, move the current one to `previous_editions` and add an edition checklist to `content/migration/ocpi-<version>.adoc`.
+4. Update the commits and `last_verified`.
 
 After changing a revision, review the corresponding normative and official OpenAPI diffs, update the version section in `DECISIONS.md`, and rerun `npm run validate:openapi`.
 

@@ -24,7 +24,10 @@ Maintenance reminder:
 - OpenAPI source directories are versioned under `openapi/ocpi-x.y.z`.
 - `openapi/DECISIONS.md` records intentional local OpenAPI modeling and compatibility choices.
 - `openapi/MAINTENANCE.md` explains when to run each OpenAPI validation, build, audit, and publication command.
-- `openapi/upstream-revisions.yaml` pins the normative and official OpenAPI commits used for audits.
+- `openapi/upstream-revisions.yaml` pins the normative and official OpenAPI commits. The site reads the source links and the editions of each version from it.
+- `npm run check:upstream` reports official changes since the last review; `.github/workflows/upstream-revisions.yml` runs it weekly and opens an issue.
+- `content/migration/ocpi-<version>.adoc` holds the `Migration` page of each version.
+- Merge a pull request that has a `git subtree pull` with a merge commit: a squash loses the upstream history.
 - `npm run validate:openapi` runs invariant tests and all pinned OpenAPI validators; append `-- <version>` for a focused run or `-- --changed` for affected versions only.
 - `npm run build:site:worktree` builds the full site from Conductor worktrees through a temporary standalone clone.
 - Run `npm run check:github` before publishing to confirm the current branch, tracking state, worktree, and pull request.
@@ -41,7 +44,7 @@ Maintenance reminder:
 - Search results include an OCPI version badge and a version filter in the search popup.
 - `/api/` must point to the latest version (generated as a redirect page).
 - The public website is English-only; navigation labels and generated UI text must stay in English.
-- Antora version navigation includes `Home`, `Spec`, `Library`, `Services`, `API Diff`, `Community`, `Sponsor`, and `About`.
+- Antora version navigation includes `Home`, `Spec`, `Library`, `Services`, `API Diff`, `Migration`, `Community`, `Sponsor`, and `About`.
 - Library entries are version-specific.
 - Active projects are grouped by technology.
 - Inactive projects are listed in an `Inactive Libraries` section with a `Language` column.
@@ -80,7 +83,7 @@ git subtree add --prefix specifications/ocpi-2.1.1 upstream release-2.1.1-bugfix
 Resync pattern:
 ```bash
 git fetch upstream
-git subtree pull --prefix specifications/ocpi-2.3.0 upstream release-2.3.0-bugfixes
+git subtree pull --prefix specifications/ocpi-2.3.0 upstream refs/tags/2.3.0-ed2
 ```
 
 Important:

@@ -1,0 +1,59 @@
+= Migration
+
+This page helps implementers move to OCPI 2.3.0 Edition 2. It is written for this site: the linked specification stays the reference.
+
+== From OCPI 2.2.1
+
+* https://ocpi.github.io/openapi-specification/migrations/2.2.1-2.3.0/migration-guide.html[Official migration guide: OCPI 2.2.1 to 2.3.0], published by the OCPI project
+* xref:spec/changelog.adoc[Changelog] of OCPI 2.3.0
+* link:/api/2.3.0/diff/vs-2.2.1/[OpenAPI diff: OCPI 2.3.0 vs 2.2.1]
+
+== From OCPI 2.1.1
+
+There is no official guide for a direct move. Read the xref:2.2.1@ocpi::migration.adoc[migration page of OCPI 2.2.1] first, then the guide above. The link:/api/2.3.0/diff/vs-2.1.1/[OpenAPI diff: OCPI 2.3.0 vs 2.1.1] shows both steps at once.
+
+[#edition-1-to-edition-2]
+== From Edition 1 to Edition 2
+
+Both editions describe the same protocol version: the versions endpoint still announces `2.3.0`, and nothing in a request tells the edition of the other party. Do not expect every partner to follow Edition 2.
+
+This checklist compares the `v2.3.0-ed1` and `2.3.0-ed2` tags. "Receive" and "send" tell which side has to change first.
+
+[cols="2,3,3", options="header"]
+|===
+| Change | What to check | Compatibility
+
+| xref:spec/mod_locations.adoc#mod_locations_location_object[Location] `address` goes from 45 to 255 characters, and `state` from 20 to 45
+| Database columns, validators and generated models of the receiver
+| Receive first. An Edition 1 partner can refuse longer values.
+
+| `CdrLocation` keeps 45 characters for `address` and 20 for `state`
+| Code that copies a Location to a CDR has to shorten the longer values
+| A gap that remains in Edition 2.
+
+| xref:spec/mod_cdrs.adoc#mod_cdrs_signed_value_class[SignedValue] `plain_data` goes from 512 to 5000 characters
+| Storage and validators of signed meter data. Never cut the value: its signature would no longer match.
+| Receive first.
+
+| `PARKING_TIME` is the time during which the vehicle does not request power. It was the time not charging.
+| Tariff calculation: when the EVSE offers no energy but the vehicle still requests it, the time is no longer parking time. The Tariffs chapter of Edition 2 still has the old wording.
+| Can change a price. Agree on the definition with your partners.
+
+| A request without a valid credentials token, or with `CREDENTIALS_TOKEN_A` on another module than credentials and versions, gets HTTP `401`. The status codes chapter no longer contradicts this.
+| Authentication filters of the server, and clients that expect HTTP `200` with an OCPI error
+| Changes the answer of servers that followed the old status codes chapter.
+
+| New xref:spec/mod_invoice_reconciliation.adoc[Invoice Reconciliation] module
+| Whether you need it. Look for `invoicereconciliation` in the version details of the partner before you call it.
+| Optional module.
+
+| Corrected examples: `parking` of an EVSE is a list of objects with `parking_id` and `evse_position`, and one `step_size` example has new amounts
+| Test fixtures copied from the Edition 1 examples
+| The object definitions did not change.
+|===
+
+The Payments module is not new in Edition 2: it was published for OCPI 2.3.0 as a separate document, and the `2.3.0-ed2` tag includes it. The Booking module has its own release and is not part of these pages.
+
+== Other migration pages
+
+* xref:2.2.1@ocpi::migration.adoc[OCPI 2.1.1 to 2.2.1]

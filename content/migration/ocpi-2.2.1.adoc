@@ -1,0 +1,16 @@
+= Migration
+
+This page helps implementers move to OCPI 2.2.1. It is written for this site: the linked specification stays the reference.
+
+== From OCPI 2.1.1
+
+The OCPI project publishes no migration guide for this move. Its own list of changes is in the changelog, in two parts to read in this order:
+
+. xref:spec/changelog.adoc#changelog_changes_between_ocpi_2.1.1_and_2.2[Changes between OCPI 2.1.1 and 2.2]
+. xref:spec/changelog.adoc#changelog_changes_between_ocpi_2.2_and_2.2.1[Changes between OCPI 2.2 and 2.2.1]
+
+Each row gives the expected impact and effort for the eMSP and the CPO. For the changes of each endpoint and schema, see the link:/api/2.2.1/diff/vs-2.1.1/[OpenAPI diff: OCPI 2.2.1 vs 2.1.1].
+
+== To OCPI 2.3.0
+
+See the xref:2.3.0@ocpi::migration.adoc[migration page of OCPI 2.3.0], which links to the official guide.

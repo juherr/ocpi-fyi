@@ -10,6 +10,7 @@ on:
       - 'specifications/**'
       - 'openapi/**'
       - 'data/**'
+      - 'content/**'
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/site-build.yml'
