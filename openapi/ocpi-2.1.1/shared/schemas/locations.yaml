@@ -98,7 +98,12 @@ components:
     Hours:
       type: object
       description: >-
-        Opening and access hours. One of regular_hours and twentyfourseven is present.
+        Opening and access hours. At least one of regular_hours and twentyfourseven is present.
+      anyOf:
+        - required:
+            - regular_hours
+        - required:
+            - twentyfourseven
       properties:
         twentyfourseven:
           type: boolean
