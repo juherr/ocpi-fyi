@@ -250,9 +250,23 @@ function validateOcpi211() {
     equal([latitude.maxLength, longitude.maxLength], [10, 11], `2.1.1 ${name} coordinate lengths`)
     equal(latitude.pattern, '^-?[0-9]{1,2}\\.[0-9]{6}$', `2.1.1 ${name} latitude pattern`)
     equal(longitude.pattern, '^-?[0-9]{1,3}\\.[0-9]{6}$', `2.1.1 ${name} longitude pattern`)
+    for (const [field, digits] of [[latitude, '51'], [longitude, '-126']]) {
+      const accepts = (value) => new RegExp(field.pattern).test(value) && value.length <= field.maxLength
+      check(!accepts(`${digits}.04759`), `2.1.1 ${name} must refuse five decimals`)
+      check(accepts(`${digits}.047599`), `2.1.1 ${name} must accept six decimals`)
+      check(!accepts(`${digits}.0475991`), `2.1.1 ${name} must refuse seven decimals`)
+    }
   }
-  // "Choice: one of two" with regular_hours. Later versions require it.
-  check(!schema(locations, 'Hours').required, '2.1.1 Hours must not require twentyfourseven')
+  // "Choice: one of two", but the example of the specification has both.
+  const { required = [], anyOf } = schema(locations, 'Hours')
+  const acceptsHours = (hours) => [{ required }, { anyOf }].every((rule) => rule.required
+    ? rule.required.every((name) => Object.hasOwn(hours, name))
+    : rule.anyOf.some((branch) => branch.required.every((name) => Object.hasOwn(hours, name))))
+  check(!acceptsHours({}), '2.1.1 Hours must refuse an empty object')
+  check(!acceptsHours({ exceptional_openings: [] }), '2.1.1 Hours must refuse exceptions alone')
+  check(acceptsHours({ regular_hours: [] }), '2.1.1 Hours must accept regular_hours alone')
+  check(acceptsHours({ twentyfourseven: true }), '2.1.1 Hours must accept twentyfourseven alone')
+  check(acceptsHours({ regular_hours: [], twentyfourseven: false }), '2.1.1 Hours must accept both')
 
   const sessions = readYaml('openapi/ocpi-2.1.1/sessions.yaml')
   equal(
