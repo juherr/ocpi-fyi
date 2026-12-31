@@ -35,7 +35,7 @@ paths:
       tags:
       - Sessions - Sender
       parameters:
-      - $ref: ./shared/parameters.yaml#/components/parameters/date_from
+      - $ref: ./shared/parameters.yaml#/components/parameters/date_from_required
       - $ref: ./shared/parameters.yaml#/components/parameters/date_to
       - $ref: ./shared/parameters.yaml#/components/parameters/offset
       - $ref: ./shared/parameters.yaml#/components/parameters/limit

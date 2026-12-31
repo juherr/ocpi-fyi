@@ -19,12 +19,12 @@ components:
           type: string
           maxLength: 10
           description: Latitude in decimal degree (e.g. "50.770774").
-          pattern: ^-?[0-9]{1,2}\.[0-9]{1,8}$
+          pattern: ^-?[0-9]{1,2}\.[0-9]{6}$
         longitude:
           type: string
           maxLength: 11
           description: Longitude in decimal degree (e.g. "-126.104965").
-          pattern: ^-?[0-9]{1,3}\.[0-9]{1,8}$
+          pattern: ^-?[0-9]{1,3}\.[0-9]{6}$
       additionalProperties: true
     AdditionalGeoLocation:
       type: object
@@ -37,10 +37,12 @@ components:
           type: string
           maxLength: 10
           description: Latitude in decimal degree.
+          pattern: ^-?[0-9]{1,2}\.[0-9]{6}$
         longitude:
           type: string
           maxLength: 11
           description: Longitude in decimal degree.
+          pattern: ^-?[0-9]{1,3}\.[0-9]{6}$
         name:
           $ref: ./types.yaml#/components/schemas/DisplayText
       additionalProperties: true
@@ -95,9 +97,13 @@ components:
       additionalProperties: true
     Hours:
       type: object
-      description: Opening and access hours.
-      required:
-        - twentyfourseven
+      description: >-
+        Opening and access hours. At least one of regular_hours and twentyfourseven is present.
+      anyOf:
+        - required:
+            - regular_hours
+        - required:
+            - twentyfourseven
       properties:
         twentyfourseven:
           type: boolean

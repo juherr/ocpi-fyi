@@ -102,12 +102,6 @@ paths:
           schema:
             type: string
             maxLength: 36
-        - name: type
-          in: query
-          required: false
-          description: Token.type of the Token to retrieve. Default if omitted is RFID.
-          schema:
-            $ref: ./shared/schemas/tokens.yaml#/components/schemas/TokenType
       responses:
         "200":
           description: The requested Token object.
@@ -139,12 +133,6 @@ paths:
           schema:
             type: string
             maxLength: 36
-        - name: type
-          in: query
-          required: false
-          description: Token.type of the Token. Default if omitted is RFID.
-          schema:
-            $ref: ./shared/schemas/tokens.yaml#/components/schemas/TokenType
       requestBody:
         required: true
         content:
@@ -192,12 +180,6 @@ paths:
           schema:
             type: string
             maxLength: 36
-        - name: type
-          in: query
-          required: false
-          description: Token.type of the Token. Default if omitted is RFID.
-          schema:
-            $ref: ./shared/schemas/tokens.yaml#/components/schemas/TokenType
       requestBody:
         required: true
         content:

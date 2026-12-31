@@ -28,8 +28,17 @@ The three versions define the type as `string(25)`. The pattern has the same lim
 
 The pattern checks the ranges of the month, day and time, but not the length of a month: it accepts `2025-02-31T10:30:00Z`. A consumer that needs a real calendar date must check it after the schema.
 
+### Required `date_from`
+
+`GET /sessions` is the only list whose `date_from` is required, in the three versions. It references `date_from_required`; the other modules keep the optional `date_from`.
+
+The specification is not consistent here. The parameter table of the three versions says that `date_from` is required, but OCPI 2.2.1 and 2.3.0 show it as optional in the endpoint structure, and two of their example requests omit it (`?offset=50` and `?offset=50&limit=100`). The table prevails over the examples.
+
 ## OCPI 2.1.1 decisions
 
+- Coordinates have exactly six decimals, as the regular expressions of `GeoLocation` and `AdditionalGeoLocation` say. The Location example of the first 2.1.1 release has five (`51.04759`, `3.72994`), which these expressions refuse. The explicit expression prevails over the example, and 2.1.1-d2 corrected the example to six decimals. OCPI 2.2.1 allows five to seven.
+- `Hours` requires at least one of `regular_hours` and `twentyfourseven`. The text gives a choice between the two, but its own example has both, so the schema uses `anyOf` and not `oneOf`. OCPI 2.2.1 requires `twentyfourseven`.
+- The `type` query of a Token belongs to the real-time authorization only. OCPI 2.2.1 added it to the CPO interface.
 - `EnvironmentalImpact` names its category `source`. OCPI 2.2.1 renamed the field to `category`.
 - The `DateTime` pattern tolerates fractional seconds, which the 2.1.1 text neither mentions nor forbids.
 - Tariffs have a `PATCH` method on the eMSP interface. OCPI 2.2.1 removed it. `TariffPatch` has every field of `Tariff` and requires none. `id` is one of them: the transport chapter lets a PATCH give the identifier of the object, and here the URL already has it.

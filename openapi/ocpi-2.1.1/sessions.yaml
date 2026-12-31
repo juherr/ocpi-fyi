@@ -25,7 +25,7 @@ paths:
       tags:
         - Sessions - CPO Interface
       parameters:
-        - $ref: ./shared/parameters.yaml#/components/parameters/date_from
+        - $ref: ./shared/parameters.yaml#/components/parameters/date_from_required
         - $ref: ./shared/parameters.yaml#/components/parameters/date_to
         - $ref: ./shared/parameters.yaml#/components/parameters/offset
         - $ref: ./shared/parameters.yaml#/components/parameters/limit
@@ -240,6 +240,8 @@ components:
         updated need to be present; fields that are not specified are considered
         unchanged.
       properties:
+        start_datetime:
+          $ref: ./shared/schemas/types.yaml#/components/schemas/DateTime
         end_datetime:
           $ref: ./shared/schemas/types.yaml#/components/schemas/DateTime
         kwh:

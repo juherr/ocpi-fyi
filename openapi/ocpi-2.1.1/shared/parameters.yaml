@@ -16,6 +16,14 @@ components:
         Date/Time (inclusive).
       schema:
         $ref: ./schemas/types.yaml#/components/schemas/DateTime
+    date_from_required:
+      name: date_from
+      in: query
+      required: true
+      description: Only return objects that have last_updated after or equal to this
+        Date/Time (inclusive).
+      schema:
+        $ref: ./schemas/types.yaml#/components/schemas/DateTime
     date_to:
       name: date_to
       in: query
