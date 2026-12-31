@@ -72,11 +72,11 @@ jobs:
       - name: Check that no published address is lost
         run: npm run check:published
 
-      # The Astro portal is not deployed yet. It has to keep every route, anchor and file of the published site.
+      # The portal is the published site. The Antora site stays the reference, and the way back, until #38 removes it.
       - name: Build the Astro portal
         run: npm run build:portal
 
-      - name: Compare the portal with the published site
+      - name: Compare the portal with the Antora site
         run: npm run compare:portal
 
       - name: Test the portal in Chrome

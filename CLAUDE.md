@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Current Repository Goal (ocpi.fyi)
 
-This repository is used to build a multi-version Antora documentation site for OCPI.
+This repository is used to build a multi-version documentation site for OCPI, published with Astro (`portal/`). Antora still builds the reference site.
 
 Primary objectives:
 - Mirror official OCPI sources from `https://github.com/ocpi/ocpi`.
@@ -13,7 +13,7 @@ Primary objectives:
   - `specifications/ocpi-2.2.1`
   - etc.
 - Preserve Git history for each imported version to support future resync with upstream.
-- Generate a multi-version Antora site publishable to GitHub Pages.
+- Generate a multi-version static site publishable to GitHub Pages.
 - Target public domain: `ocpi.fyi`.
 
 Maintenance reminder:
@@ -29,10 +29,10 @@ Maintenance reminder:
 - `npm run check:site` compares the broken links, anchors and files of `public/` with `tools/known-broken-references.txt`. It fails on a new one, and on a repaired one that is still in the list. Append `-- --update` to rewrite the list after a reviewed change, such as an upstream resync.
 - `tools/spec-links.js` repairs links of the official sources while the pages are generated: it adds the GitHub anchors to the Markdown headings of 2.1.1, and the file name to a reference whose anchor is in another file. Do not edit `specifications/` for this.
 - The `overrides` of `package.json` replace vulnerable transitive packages. Remove one when its parent package asks for a fixed version itself.
-- `.github/workflows/npm-audit.yml` runs `npm audit` every Monday and reports any finding in one issue. Fix high and critical findings first; review the others for actual exposure. It does not see the Mermaid that the Antora footer loads from a CDN.
+- `.github/workflows/npm-audit.yml` runs `npm audit` every Monday and reports any finding in one issue. Fix high and critical findings first; review the others for actual exposure. It does not see the Mermaid that the Antora footer loads from a CDN, which is not in the published portal.
 - `npm run check:published` fails when `public/` loses a page, an anchor of an article, or a file under `/ocpi/` or `/api/` of the base branch, built in `.baseline/`. List an intended removal in `tools/accepted-removals.txt` with its reason.
 - `npm run check:portal` checks the types of `portal/`.
-- `adr/` records the architecture decisions. `portal/` is the Astro site of ADR 0001; it is built and compared with the Antora site on pull requests, and not deployed.
+- `adr/` records the architecture decisions. `portal/` is the Astro site of ADR 0001; it is the published site, compared with the Antora site on pull requests. `.github/workflows/deploy-pages.yml` can publish the Antora site again: see `Deployment` in `README.md`.
 - `npm run build:portal`, `npm run compare:portal` and `npm run test:portal` build the portal in `dist/`, compare it with `public/` and test it in a browser. `portal/` renders `antora/components/`: change the content in the generator or in `specifications/`, not in the portal.
 - `content/migration/ocpi-<version>.adoc` holds the `Migration` page of each version.
 - Merge a pull request that has a `git subtree pull` with a merge commit: a squash loses the upstream history.
