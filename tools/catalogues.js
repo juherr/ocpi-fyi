@@ -135,6 +135,7 @@ function parseLibraries(content) {
     const label = `${library.name} (${library.technology})`
     for (const field of LIBRARY_FIELDS) {
       if (!library[field]) problems.push(`${label}: missing ${field}`)
+      else if (field !== 'versions' && (typeof library[field] !== 'string' || !library[field].trim())) problems.push(`${label}: ${field} must be a non-empty string`)
     }
     for (const field of Object.keys(library).filter((name) => !LIBRARY_FIELDS.includes(name))) problems.push(`${label}: unknown field ${field}`)
     if (!isHttpsUrl(library.url)) problems.push(`${label}: url must be an https URL`)

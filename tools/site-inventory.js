@@ -54,6 +54,15 @@ function textOf(node) {
   return descendants(node).map((child) => (child.nodeName === '#text' ? child.value : '')).join('')
 }
 
+// One string per row, so a moved cell boundary, an empty column or a span is a difference.
+function tableRows(table) {
+  return descendants(table).filter((node) => node.nodeName === 'tr').map((row) => JSON.stringify(
+    row.childNodes.filter((node) => ['td', 'th'].includes(node.nodeName)).map((cell) =>
+      [cell.nodeName, attribute(cell, 'colspan') || '1', attribute(cell, 'rowspan') || '1', normalizeText(textOf(cell))].join(' ')
+    )
+  ))
+}
+
 function inventoryPage(html, route) {
   const all = descendants(parse(html))
   const refresh = all.find((node) => node.nodeName === 'meta' && attribute(node, 'http-equiv') === 'refresh')
@@ -77,8 +86,8 @@ function inventoryPage(html, route) {
     headings: named('h1', 'h2', 'h3', 'h4', 'h5', 'h6').map((node) => `${node.nodeName} ${normalizeText(textOf(node))}`),
     links: urls(named('a'), 'href'),
     images: urls(named('img'), 'src'),
-    tables: named('table').map((node) => `${descendants(node).filter((child) => child.nodeName === 'tr').length} rows: ${normalizeText(textOf(node))}`),
-    code: named('pre').map((node) => textOf(node).trim()),
+    tables: named('table').map((node) => tableRows(node).join('\n')),
+    code: named('pre').map((node) => textOf(node)),
     admonitions: content.filter((node) => hasClass(node, 'admonitionblock')).length,
     text: normalizeText(textOf(article))
   }

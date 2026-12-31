@@ -92,4 +92,4 @@ RENDERER=asciidoctor npm run build
 npm run compare
 ```
 
-The baseline commit is the one that adds this file. To keep a baseline, run `node tools/site-inventory.js create public baseline.json`, then compare a later build with `node tools/site-inventory.js compare baseline.json public`.
+The baseline commit is the one that adds this file. To keep a baseline, return to the root of the repository and run `node tools/site-inventory.js create public baseline.json`, then compare a later build with `node tools/site-inventory.js compare baseline.json public`.

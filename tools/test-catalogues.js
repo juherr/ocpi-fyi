@@ -33,6 +33,8 @@ test('malformed and duplicate libraries are refused', () => {
   assert.doesNotThrow(parse(library, { ...library, technology: 'Go' }))
   assert.throws(parse({ ...library, activity: 'Dormant' }), /activity/)
   assert.throws(parse({ ...library, versions: { '2.2': 'Supported' } }), /unknown version 2\.2/)
+  assert.throws(parse({ ...library, technology: 42 }), /technology must be a non-empty string/)
+  assert.throws(parse({ ...library, notes: ' ' }), /notes must be a non-empty string/)
   assert.throws(parse({ ...library, pushedAt: '2026-01-01' }), /unknown field pushedAt/)
 })
 

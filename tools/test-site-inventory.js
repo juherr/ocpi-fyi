@@ -26,9 +26,30 @@ test('each kind of loss has its category', () => {
   assert.deepEqual(categories('<h2 id="a">Title</h2>', '<h2>Title</h2>'), ['anchor'])
   assert.deepEqual(categories('<a href="/a.html">t</a>', '<a href="/b.html">t</a>'), ['links'])
   assert.deepEqual(categories('<pre>a  b</pre>', '<pre>a b</pre>'), ['code'])
+  assert.deepEqual(categories('<pre>  a</pre>', '<pre>a</pre>'), ['code'])
+  assert.deepEqual(categories('<h2>Title</h2>', '<h3>Title</h3>'), ['headings'])
+  assert.deepEqual(categories('<div class="admonitionblock">Note</div>', '<div>Note</div>'), ['admonitions'])
   assert.deepEqual(categories('<p>one two</p>', '<p>one</p>'), ['text'])
   assert.deepEqual(categories('<img src="a.svg">', ''), ['images'])
   assert.deepEqual(compareInventories(site(''), { pages: {}, assets: [] })[0].category, 'route')
+})
+
+test('a table keeps its cell boundaries, columns and spans', () => {
+  const table = (cells) => `<table><tr>${cells}</tr></table>`
+  assert.deepEqual(categories(table('<td>field </td><td>value</td>'), table('<td>field value</td><td></td>')), ['tables'])
+  assert.deepEqual(categories(table('<td>a</td><td></td>'), table('<td>a</td>')), ['tables'])
+  assert.deepEqual(categories(table('<td colspan="2">a</td>'), table('<td>a</td>')), ['tables'])
+})
+
+test('a changed source link or redirect target is a difference', () => {
+  const compare = (before, after) => compareInventories(
+    { pages: { [ROUTE]: inventoryPage(before, ROUTE) }, assets: [] },
+    { pages: { [ROUTE]: inventoryPage(after, ROUTE) }, assets: [] }
+  ).map(({ category }) => category)
+  const edit = (url) => `<div class="edit-this-page"><a href="${url}">Edit</a></div><article class="doc">Text</article>`
+  const redirect = (url) => `<meta http-equiv="refresh" content="0; url=${url}">`
+  assert.deepEqual(compare(edit('https://example.org/a'), edit('https://example.org/b')), ['source'])
+  assert.deepEqual(compare(redirect('a.html'), redirect('b.html')), ['redirect'])
 })
 
 test('broken references are missing files and missing anchors', () => {
