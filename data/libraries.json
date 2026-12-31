@@ -1,0 +1,217 @@
+[
+  {
+    "name": "andreibesleaga/ocpi-sdk",
+    "url": "https://github.com/andreibesleaga/ocpi-sdk",
+    "technology": "TypeScript",
+    "activity": "Active",
+    "notes": "TypeScript and JavaScript SDK for OCPI v2.2 endpoints with MCP server package.",
+    "versions": {
+      "2.2.0": "Supported"
+    }
+  },
+  {
+    "name": "BitzArt/OCPI.Net",
+    "url": "https://github.com/BitzArt/OCPI.Net",
+    "technology": "C#",
+    "activity": "Active",
+    "notes": ".NET implementation of OCPI with public documentation and package distribution.",
+    "versions": {
+      "2.2.1": "Supported",
+      "2.2.0": "Partial",
+      "2.1.1": "Planned"
+    }
+  },
+  {
+    "name": "ChargeMap/ocpi-protocol",
+    "url": "https://github.com/ChargeMap/ocpi-protocol",
+    "technology": "PHP",
+    "activity": "Inactive",
+    "notes": "PSR-compatible OCPI library with request and response models for eMSP interfaces.",
+    "versions": {
+      "2.1.1": "Supported"
+    }
+  },
+  {
+    "name": "ChargePi/ocpi-sdk-go",
+    "url": "https://github.com/ChargePi/ocpi-sdk-go",
+    "technology": "Go",
+    "activity": "Active",
+    "notes": "Generated OCPI 2.2.1 Go client and server SDK based on OpenAPI.",
+    "versions": {
+      "2.2.1": "Supported"
+    }
+  },
+  {
+    "name": "evorada/ocpi-types",
+    "url": "https://github.com/evorada/ocpi-types",
+    "technology": "Go",
+    "activity": "Inactive",
+    "notes": "Auto-generated OCPI 2.1.1 type definitions for Go.",
+    "versions": {
+      "2.1.1": "Supported"
+    }
+  },
+  {
+    "name": "evorada/ocpi-types",
+    "url": "https://github.com/evorada/ocpi-types",
+    "technology": "Python",
+    "activity": "Inactive",
+    "notes": "Auto-generated OCPI 2.1.1 type definitions for Python.",
+    "versions": {
+      "2.1.1": "Supported"
+    }
+  },
+  {
+    "name": "evorada/ocpi-types",
+    "url": "https://github.com/evorada/ocpi-types",
+    "technology": "Rust",
+    "activity": "Inactive",
+    "notes": "Auto-generated OCPI 2.1.1 type definitions for Rust.",
+    "versions": {
+      "2.1.1": "Supported"
+    }
+  },
+  {
+    "name": "evorada/ocpi-types",
+    "url": "https://github.com/evorada/ocpi-types",
+    "technology": "TypeScript",
+    "activity": "Inactive",
+    "notes": "Auto-generated OCPI 2.1.1 schemas and type definitions for TypeScript.",
+    "versions": {
+      "2.1.1": "Supported"
+    }
+  },
+  {
+    "name": "extrawest/extrawest_ocpi",
+    "url": "https://github.com/extrawest/extrawest_ocpi",
+    "technology": "Python",
+    "activity": "Active",
+    "notes": "FastAPI-based Python implementation of OCPI with package and hosted documentation.",
+    "versions": {
+      "2.2.1": "Supported",
+      "2.1.1": "Supported"
+    }
+  },
+  {
+    "name": "extrawest/Extrawest-OCPI-2.2.1",
+    "url": "https://github.com/extrawest/Extrawest-OCPI-2.2.1",
+    "technology": "Java",
+    "activity": "Inactive",
+    "notes": "Core Java package with shared OCPI 2.2.1 components used by Extrawest client and server libraries.",
+    "versions": {
+      "2.2.1": "Supported"
+    }
+  },
+  {
+    "name": "extrawest/Extrawest-OCPI-2.2.1-CPO-Client",
+    "url": "https://github.com/extrawest/Extrawest-OCPI-2.2.1-CPO-Client",
+    "technology": "Java",
+    "activity": "Inactive",
+    "notes": "Java client library for CPO systems that call OCPI 2.2.1 endpoints.",
+    "versions": {
+      "2.2.1": "Supported"
+    }
+  },
+  {
+    "name": "extrawest/Extrawest-OCPI-2.2.1-CPO-Server",
+    "url": "https://github.com/extrawest/Extrawest-OCPI-2.2.1-CPO-Server",
+    "technology": "Java",
+    "activity": "Inactive",
+    "notes": "Java server library for building OCPI 2.2.1 CPO applications.",
+    "versions": {
+      "2.2.1": "Supported"
+    }
+  },
+  {
+    "name": "extrawest/Extrawest-OCPI-2.2.1-EMSP-Client",
+    "url": "https://github.com/extrawest/Extrawest-OCPI-2.2.1-EMSP-Client",
+    "technology": "Java",
+    "activity": "Inactive",
+    "notes": "Java client library for eMSP systems that call OCPI 2.2.1 endpoints.",
+    "versions": {
+      "2.2.1": "Supported"
+    }
+  },
+  {
+    "name": "extrawest/Extrawest-OCPI-2.2.1-EMSP-Server",
+    "url": "https://github.com/extrawest/Extrawest-OCPI-2.2.1-EMSP-Server",
+    "technology": "Java",
+    "activity": "Inactive",
+    "notes": "Java server library for building OCPI 2.2.1 eMSP applications.",
+    "versions": {
+      "2.2.1": "Supported"
+    }
+  },
+  {
+    "name": "IZIVIA/ocpi-toolkit",
+    "url": "https://github.com/IZIVIA/ocpi-toolkit",
+    "technology": "Kotlin",
+    "activity": "Active",
+    "notes": "Reference Kotlin toolkit for OCPI 2.2.1 business logic and validation.",
+    "versions": {
+      "2.2.1": "Supported"
+    }
+  },
+  {
+    "name": "kraftvaerk/OCPI",
+    "url": "https://github.com/kraftvaerk/OCPI",
+    "technology": "C#",
+    "activity": "Inactive",
+    "notes": "Reference OCPI implementation in C# focused on DTOs and interfaces.",
+    "versions": {
+      "2.1.1": "Supported"
+    }
+  },
+  {
+    "name": "Llocer/llocer_ocpi",
+    "url": "https://github.com/Llocer/llocer_ocpi",
+    "technology": "Java",
+    "activity": "Inactive",
+    "notes": "Open source library for implementing OCPI 2.2.1 nodes.",
+    "versions": {
+      "2.2.1": "Supported"
+    }
+  },
+  {
+    "name": "NOWUM/pyOCPI",
+    "url": "https://github.com/NOWUM/pyOCPI",
+    "technology": "Python",
+    "activity": "Active",
+    "notes": "Flask-RESTX OCPI 2.2 interface with generated OpenAPI support.",
+    "versions": {
+      "2.2.0": "Supported"
+    }
+  },
+  {
+    "name": "ShellRechargeSolutionsEU/ocpi-endpoints",
+    "url": "https://github.com/ShellRechargeSolutionsEU/ocpi-endpoints",
+    "technology": "Scala",
+    "activity": "Inactive",
+    "notes": "Scala implementation of common OCPI endpoints with client and server components.",
+    "versions": {
+      "2.1.1": "Supported"
+    }
+  },
+  {
+    "name": "solidstudiosh/ocpi-schema",
+    "url": "https://github.com/solidstudiosh/ocpi-schema",
+    "technology": "TypeScript",
+    "activity": "Active",
+    "notes": "JSON Schema generator for OCPI 2.1.1, 2.2, and 2.2.1.",
+    "versions": {
+      "2.2.1": "Supported",
+      "2.2.0": "Supported",
+      "2.1.1": "Supported"
+    }
+  },
+  {
+    "name": "TECHS-Technological-Solutions/ocpi",
+    "url": "https://github.com/TECHS-Technological-Solutions/ocpi",
+    "technology": "Python",
+    "activity": "Active",
+    "notes": "Python OCPI library published as py-ocpi with examples and hosted documentation.",
+    "versions": {
+      "2.2.1": "Supported"
+    }
+  }
+]

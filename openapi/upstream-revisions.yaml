@@ -1,5 +1,41 @@
 schema_version: 1
-last_verified: 2026-07-13
+last_verified: 2026-12-31
+
+# Tags that a maintainer has reviewed. tools/check-upstream-revisions.js reports any other tag
+# as new, and every pinned ref that moved.
+reviewed_tags:
+  https://github.com/ocpi/ocpi:
+    - "2.0"
+    - "2.0-d2"
+    - "2.0-rc1"
+    - "2.1"
+    - "2.1.1"
+    - "2.1.1-d2"
+    - "2.1.1-d2-rc1"
+    - "2.1.1-draft1"
+    - "2.1.1-rc1"
+    - "2.1.1-rc2"
+    - "2.2"
+    - "2.2-RC1"
+    - "2.2-RC2"
+    - "2.2-d2"
+    - "2.2-draft1"
+    - "2.2.1"
+    - "2.2.1-draft1"
+    - "2.3.0-ed2"
+    - "v2.0"
+    - "v2.2.1-d2"
+    - "v2.2.1-d2-pre3"
+    - "v2.3.0"
+    - "v2.3.0-bookings"
+    - "v2.3.0-ed1"
+    - "v2.3.0-ed2"
+    - "v2.3.0-ed2-payments"
+    - "v2.3.0-payments"
+    - "v2.3.0-rc1"
+    - "v2.3.0-rc2"
+    - "v2.3.0-rc3"
+    - "v2.3.0-rc4"
 
 versions:
   "2.1.1":
@@ -16,6 +52,15 @@ versions:
         ref: main
         commit: 7bacd82ba531fc565fc6d7a09a49d4dabd3aaef0
         path: ocpi/2.1.1
+
+  "2.2.0":
+    sources:
+      normative:
+        kind: normative-specification
+        repository: https://github.com/ocpi/ocpi
+        ref: release-2.2-bugfixes
+        commit: 0b53077d877d9f61815408554c2962b013f2536a
+        path: /
 
   "2.2.1":
     sources:
@@ -39,10 +84,18 @@ versions:
       normative:
         kind: normative-specification
         repository: https://github.com/ocpi/ocpi
-        ref: 2.3.0/release/core
-        commit: 32a74ae78daac5ab257ddf502c6b04a817902722
+        ref: 2.3.0-ed2
+        commit: f7f053ae79b3d2a95d38164e69e0226748909900
         path: /
         edition: 2
+        document_version: 2.3.0-ed2
+        released: 2026-06-18
+        previous_editions:
+          - edition: 1
+            document_version: 2.3.0
+            ref: v2.3.0-ed1
+            commit: c20a7b2add32cab7aa6f5cab34803670d7c7d892
+            released: 2025-02-21
       legacy_bugfix_reference:
         kind: supplementary-specification
         repository: https://github.com/ocpi/ocpi

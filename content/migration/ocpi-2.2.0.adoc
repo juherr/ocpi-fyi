@@ -1,0 +1,6 @@
+= Migration
+
+OCPI 2.2.0 is deprecated. New implementations should use a later version.
+
+* To move to OCPI 2.2.1, read xref:2.2.1@ocpi:ROOT:spec/changelog.adoc#changelog_changes_between_ocpi_2.2_and_2.2.1[Changes between OCPI 2.2 and 2.2.1].
+* To move to OCPI 2.3.0, see also the xref:2.3.0@ocpi::migration.adoc[migration page of OCPI 2.3.0].

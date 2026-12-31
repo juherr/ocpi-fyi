@@ -10,7 +10,7 @@ info:
     url: https://creativecommons.org/licenses/by-nd/4.0/
 externalDocs:
   description: OCPI 2.3.0 Edition 2 Invoice Reconciliation specification
-  url: https://github.com/ocpi/ocpi/blob/2.3.0/release/core/mod_invoice_reconciliation.asciidoc
+  url: https://github.com/ocpi/ocpi/blob/2.3.0-ed2/mod_invoice_reconciliation.asciidoc
 servers:
 - url: https://example.com/ocpi/2.3.0
   description: Example OCPI server

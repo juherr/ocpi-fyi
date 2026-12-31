@@ -228,6 +228,10 @@ async function main() {
 
   const tasks = createTasks(versions)
   console.log(`OpenAPI validation: ${versions.length} version(s), ${tasks.length} checks, ${options.jobs} worker(s)`)
+  // The generator downloads its JAR on first use. Parallel workers would each download it,
+  // and Maven Central answers 429 to some of them.
+  const firstGeneratorTask = tasks.find((task) => task.validator === 'generator')
+  if (firstGeneratorTask) await runTask({ ...firstGeneratorTask, args: ['version'] }, false)
   const results = await runTasks(tasks, options.jobs, options.verbose)
   const failures = results.filter((result) => result.status !== 0)
   for (const failure of failures) {

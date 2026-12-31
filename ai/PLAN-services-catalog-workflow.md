@@ -43,6 +43,7 @@ Required columns:
   - `roles_supported`
   - `source_urls`
 - `catalog_versions` accepts `all` or an explicit list like `2.3.0|2.2.1`.
+- `ocpi_versions` accepts `Unknown` or a list of `2.3.0`, `2.2.1`, `2.2.0` and `2.1.1`. `2.2` means `2.2.0`. The site build refuses another value.
 - Allowed `category` values:
   - `Roaming Hub`
   - `CPO Platform/CPMS`

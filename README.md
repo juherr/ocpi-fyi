@@ -39,7 +39,7 @@ git subtree add --prefix specifications/ocpi-2.1.1 upstream release-2.1.1-bugfix
 
 ```bash
 git fetch upstream
-git subtree pull --prefix specifications/ocpi-2.3.0 upstream release-2.3.0-bugfixes
+git subtree pull --prefix specifications/ocpi-2.3.0 upstream refs/tags/2.3.0-ed2
 ```
 
 ## Target Structure
@@ -57,11 +57,11 @@ Each version folder is treated as a versioned Antora content source.
 ## Antora (multi-version)
 
 The Antora playbook references all version folders and renders one site with version navigation.
-Each version includes `Home`, `Spec`, `Library`, `Services`, `API Diff`, `Community`, `Sponsor`, and `About` pages.
+Each version includes `Home`, `Spec`, `Library`, `Services`, `API Diff`, `Migration`, `Community`, `Sponsor`, and `About` pages.
 
 ### Version status
 
-- `2.3.0`: current release branch
+- `2.3.0`: current release, Edition 2 (`2.3.0-ed2` tag). The home page of the version links to the source of Edition 1
 - `2.2.1`: stable maintained release
 - `2.2.0`: deprecated, replaced by `2.2.1`
 - `2.1.1`: imported from upstream (Markdown-based source)
@@ -101,7 +101,8 @@ npm run build:search
 
 ### Library section maintenance
 
-- Library pages are generated per OCPI version.
+- Library pages are generated per OCPI version from `data/libraries.json`, with one entry per repository and technology.
+- A malformed or duplicate entry of either catalogue stops the build with a list of the problems.
 - Active projects are grouped by technology.
 - Inactive projects are listed in a dedicated `Inactive Libraries` section with a `Language` column.
 - Planned/Partial support is shown as a warning in the `Notes` column.
@@ -115,6 +116,12 @@ npm run build:search
 - Maintain source URLs and `last_verified_date` for each row.
 - Use `catalog_versions=all` to publish a service on all version pages, or a version list like `2.3.0|2.2.1`.
 - Update workflow reference: `ai/PLAN-services-catalog-workflow.md`.
+
+### Migration pages
+
+- `content/migration/ocpi-<version>.adoc` is the source of the `Migration` page of each version.
+- The official guides have no license notice, so the pages link to them and do not copy them.
+- `npm run check:upstream` tells when an official source or tag changed. See `openapi/MAINTENANCE.md`.
 
 ## OpenAPI and API Reference
 
@@ -174,7 +181,7 @@ Redoc, Swagger UI, and API Diff build from disposable aggregates under `public/a
 
 - Keep subtree imports additive and traceable.
 - Do not rewrite imported subtree history.
-- Use OCPI release branch names directly (for example, `release-2.3.0-bugfixes`).
+- Use OCPI release branch names directly (for example, `release-2.2.1-bugfixes`), or the tag of an edition (`2.3.0-ed2`).
 
 ## Maintainer
 
