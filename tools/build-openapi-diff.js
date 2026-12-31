@@ -60,18 +60,23 @@ function runOpenApiChanges(oldSpecPath, newSpecPath, reportHtmlPath, reportJsonP
     { cwd: ROOT_DIR, stdio: 'inherit' }
   )
 
-  const reportOutput = execFileSync(
-    OPENAPI_CHANGES,
-    [
-      'report',
-      oldSpecPath,
-      newSpecPath,
-      '--no-color',
-    ],
-    { cwd: ROOT_DIR, encoding: 'utf8' }
-  )
-
-  fs.writeFileSync(reportJsonPath, reportOutput, 'utf8')
+  // Write the report straight to its file: it exceeds the default 1 MiB output
+  // buffer of execFileSync.
+  const reportFile = fs.openSync(reportJsonPath, 'w')
+  try {
+    execFileSync(
+      OPENAPI_CHANGES,
+      [
+        'report',
+        oldSpecPath,
+        newSpecPath,
+        '--no-color',
+      ],
+      { cwd: ROOT_DIR, stdio: ['ignore', reportFile, 'inherit'] }
+    )
+  } finally {
+    fs.closeSync(reportFile)
+  }
 }
 
 function readDiffSummary(jsonPath) {
