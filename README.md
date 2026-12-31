@@ -66,7 +66,7 @@ Each version folder is one version of the site, with `Home`, `Spec`, `Library`, 
 1. Import it with `git subtree add` in `specifications/ocpi-<version>` (see `Initial imports`).
 2. Add its sources to `openapi/upstream-revisions.yaml` and its OpenAPI files in `openapi/ocpi-<version>/`. `openapi/MAINTENANCE.md` has the steps.
 3. Write `content/migration/ocpi-<version>.adoc`.
-4. Add the version where it applies in `data/libraries.json` and `data/services.csv`.
+4. Add the version to `CATALOGUE_VERSIONS` in `tools/catalogues.js`, then where it applies in `data/libraries.json` and `data/services.csv`. Add its comparisons to `tools/openapi-diff-config.js`.
 5. In `tools/generate-pages.js`, update `DEPRECATED_VERSIONS` when the new version replaces another one, and `COMMUNITY_VERSIONS` when the extensions apply to it.
 6. Run `npm run build:portal && npm run check:site`. The version list, the navigation and `/` follow the folders.
 

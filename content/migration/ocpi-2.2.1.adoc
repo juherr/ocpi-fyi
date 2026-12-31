@@ -254,7 +254,7 @@ _Suggestion_: do not set `true` for all of them. Look for private and home charg
 
 | Hours: `twentyfourseven` or `regular_hours`
 | `twentyfourseven`, always required
-| Send `false` with `regular_hours`.
+| Keep `true` and omit `regular_hours` when the place is always open. Otherwise send `false` with `regular_hours`.
 
 | EnvironmentalImpact `source`
 | `category`
@@ -507,8 +507,8 @@ In 2.1.1, the CPO sends a `CommandResponse` twice: in the HTTP response, then to
 * `TIMEOUT` is now only a value of `CommandResult`.
 * `reservation_id` goes from an integer to a text of 36 characters. The number `42` becomes `"42"`.
 * `StartSession` has a `connector_id`. It is required when the EVSE has the capability `START_SESSION_CONNECTOR_REQUIRED`.
-* `StartSession` and `ReserveNow` accept an `authorization_reference`. When the CPO receives one, it must return it in the Session and the CDR.
-* A session started by a command has the `auth_method` `COMMAND`.
+* `StartSession` and `ReserveNow` accept an `authorization_reference`. The answer to a real-time authorization can also contain one. The CPO must return it in the Session and the CDR. When it received several for the same session, it returns the last one.
+* A session started by a command has the `auth_method` `COMMAND`. The value can change, for example when a driver with a reservation then uses a whitelisted Token: it becomes `WHITELIST`. The CDR contains the last method.
 * `CANCEL_RESERVATION` is a new command.
 
 [#step-new]
