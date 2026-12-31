@@ -42,10 +42,11 @@ For each OCPI version page, maintain a `Library` section between `Spec` and `Abo
 
 3. Verify support status from project documentation (README/docs/issues) only for the target OCPI version.
 
-4. Update `tools/generate-antora-components.js`:
-   - Add or update the entry under `LIBRARIES_BY_VERSION["<version>"]`.
-    - Ensure fields are set: `technology`, `name`, `url`, `versionStatus`, `activity`, `notes`.
-    - Keep `versionStatus` for warning generation (`Planned` / `Partial`) even though it is not rendered as a column.
+4. Update `data/libraries.json`:
+   - Keep one entry per repository and technology. If the entry exists, add the version to its `versions`.
+   - Set every field: `name`, `url`, `technology`, `activity`, `notes`, `versions`.
+   - The status of a version (`Supported`, `Partial`, `Planned`) makes the warnings. It is not a column.
+   - Run `npm run test:maintenance-tools`: it refuses malformed and duplicate entries.
 
 5. Regenerate Antora components:
 
@@ -67,15 +68,17 @@ For each OCPI version page, maintain a `Library` section between `Spec` and `Abo
 
 ## Entry Template
 
-Use this object shape in `LIBRARIES_BY_VERSION`:
+Use this object shape in `data/libraries.json`:
 
-```js
+```json
 {
-  technology: 'C#',
-  name: 'org/repo',
-  url: 'https://github.com/org/repo',
-  versionStatus: 'Planned',
-  activity: 'Active',
-  notes: 'Short factual sentence about the project.',
+  "name": "org/repo",
+  "url": "https://github.com/org/repo",
+  "technology": "C#",
+  "activity": "Active",
+  "notes": "Short factual sentence about the project.",
+  "versions": {
+    "2.2.1": "Planned"
+  }
 }
 ```

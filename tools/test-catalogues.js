@@ -1,0 +1,46 @@
+'use strict'
+
+const assert = require('node:assert/strict')
+const test = require('node:test')
+const { librariesForVersion, parseLibraries, parseServices, readLibraries, readServices } = require('./catalogues')
+
+const library = {
+  name: 'org/repo',
+  url: 'https://github.com/org/repo',
+  technology: 'Java',
+  activity: 'Active',
+  notes: 'A library.',
+  versions: { '2.2.1': 'Supported', '2.1.1': 'Planned' }
+}
+const HEADER = 'company_name,service_name,category,website_url,product_url,catalog_versions,ocpi_versions,roles_supported,geographic_coverage,target_customers,notes,sponsorship_tier,source_urls,last_verified_date,active'
+const SERVICE = 'Acme,Acme Hub,Roaming Hub,https://acme.example/,,all,2.2.1,Hub,Europe,CPO,"Hub, for all.",none,https://acme.example/,2026-02-12,yes'
+
+test('the published catalogues are valid', () => {
+  assert.ok(readLibraries().length)
+  assert.ok(readServices().length)
+})
+
+test('a library appears only in its versions, with the status of each version', () => {
+  const libraries = parseLibraries(JSON.stringify([library]))
+  assert.equal(librariesForVersion(libraries, '2.2.1')[0].versionStatus, 'Supported')
+  assert.equal(librariesForVersion(libraries, '2.1.1')[0].versionStatus, 'Planned')
+  assert.deepEqual(librariesForVersion(libraries, '2.3.0'), [])
+})
+
+test('malformed and duplicate libraries are refused', () => {
+  const parse = (...entries) => () => parseLibraries(JSON.stringify(entries))
+  assert.throws(parse(library, library), /duplicate/)
+  assert.doesNotThrow(parse(library, { ...library, technology: 'Go' }))
+  assert.throws(parse({ ...library, activity: 'Dormant' }), /activity/)
+  assert.throws(parse({ ...library, versions: { '2.2': 'Supported' } }), /unknown version 2\.2/)
+  assert.throws(parse({ ...library, pushedAt: '2026-01-01' }), /unknown field pushedAt/)
+})
+
+test('malformed and duplicate services are refused', () => {
+  const parse = (...rows) => () => parseServices([HEADER, ...rows].join('\n'))
+  assert.equal(parse(SERVICE)()[0].notes, 'Hub, for all.')
+  assert.throws(parse(SERVICE, SERVICE), /duplicate Acme/)
+  assert.throws(parse(SERVICE.replace('Roaming Hub', 'Roaming')), /unknown category/)
+  assert.throws(parse(SERVICE.replace('2026-02-12', 'February')), /last_verified_date/)
+  assert.throws(parse(SERVICE.replace(',yes', '')), /14 cells instead of 15/)
+})

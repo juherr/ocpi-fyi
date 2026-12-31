@@ -15,6 +15,7 @@ on:
       - 'package-lock.json'
       - '.github/workflows/site-build.yml'
       - 'tools/generate-antora-components.js'
+      - 'tools/catalogues.js'
       - 'tools/build-redoc.js'
       - 'tools/build-openapi-diff.js'
       - 'tools/openapi-diff-config.js'

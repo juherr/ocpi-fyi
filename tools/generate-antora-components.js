@@ -1,6 +1,7 @@
 const fs = require('fs')
 const path = require('path')
 const YAML = require('yaml')
+const { SERVICE_CATEGORY_ORDER, librariesForVersion, readLibraries, readServices } = require('./catalogues')
 const { OPENAPI_DIFF_BASELINES } = require('./openapi-diff-config')
 
 const ROOT_DIR = process.cwd()
@@ -9,7 +10,6 @@ const OUTPUT_ROOT = path.join(ROOT_DIR, 'antora', 'components')
 const OPENAPI_ROOT_DIR = path.join(ROOT_DIR, 'openapi')
 const UPSTREAM_REVISIONS_PATH = path.join(OPENAPI_ROOT_DIR, 'upstream-revisions.yaml')
 const MIGRATION_CONTENT_DIR = path.join(ROOT_DIR, 'content', 'migration')
-const SERVICES_CSV_PATH = path.join(ROOT_DIR, 'data', 'services.csv')
 
 const IGNORE_DOC_FILES = new Set([
   'pdf_layout.asciidoc',
@@ -22,250 +22,8 @@ const ROOT_ASSET_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.svg', '.gif'])
 const DEPRECATED_VERSIONS = {
   '2.2.0': '2.2.1',
 }
-const SERVICE_CATEGORY_ORDER = [
-  'Roaming Hub',
-  'CPO Platform/CPMS',
-  'eMSP Platform',
-  'OCPI Gateway/Integration',
-  'Interoperability Service',
-  'Other',
-]
-const SERVICE_REQUIRED_COLUMNS = [
-  'company_name',
-  'service_name',
-  'category',
-  'website_url',
-  'product_url',
-  'catalog_versions',
-  'ocpi_versions',
-  'roles_supported',
-  'geographic_coverage',
-  'target_customers',
-  'notes',
-  'sponsorship_tier',
-  'source_urls',
-  'last_verified_date',
-  'active',
-]
 // Versions that include community extensions from specifications/community/
 const COMMUNITY_VERSIONS = new Set(['2.2.1', '2.3.0'])
-const LIBRARIES_BY_VERSION = {
-  '2.2.1': [
-    {
-      technology: 'C#',
-      name: 'BitzArt/OCPI.Net',
-      url: 'https://github.com/BitzArt/OCPI.Net',
-      versionStatus: 'Supported',
-      activity: 'Active',
-      notes: '.NET implementation of OCPI with public documentation and package distribution.',
-    },
-    {
-      technology: 'Java',
-      name: 'Llocer/llocer_ocpi',
-      url: 'https://github.com/Llocer/llocer_ocpi',
-      versionStatus: 'Supported',
-      activity: 'Inactive',
-      notes: 'Open source library for implementing OCPI 2.2.1 nodes.',
-    },
-    {
-      technology: 'Java',
-      name: 'extrawest/Extrawest-OCPI-2.2.1',
-      url: 'https://github.com/extrawest/Extrawest-OCPI-2.2.1',
-      versionStatus: 'Supported',
-      activity: 'Inactive',
-      notes: 'Core Java package with shared OCPI 2.2.1 components used by Extrawest client and server libraries.',
-    },
-    {
-      technology: 'Java',
-      name: 'extrawest/Extrawest-OCPI-2.2.1-CPO-Client',
-      url: 'https://github.com/extrawest/Extrawest-OCPI-2.2.1-CPO-Client',
-      versionStatus: 'Supported',
-      activity: 'Inactive',
-      notes: 'Java client library for CPO systems that call OCPI 2.2.1 endpoints.',
-    },
-    {
-      technology: 'Java',
-      name: 'extrawest/Extrawest-OCPI-2.2.1-CPO-Server',
-      url: 'https://github.com/extrawest/Extrawest-OCPI-2.2.1-CPO-Server',
-      versionStatus: 'Supported',
-      activity: 'Inactive',
-      notes: 'Java server library for building OCPI 2.2.1 CPO applications.',
-    },
-    {
-      technology: 'Java',
-      name: 'extrawest/Extrawest-OCPI-2.2.1-EMSP-Client',
-      url: 'https://github.com/extrawest/Extrawest-OCPI-2.2.1-EMSP-Client',
-      versionStatus: 'Supported',
-      activity: 'Inactive',
-      notes: 'Java client library for eMSP systems that call OCPI 2.2.1 endpoints.',
-    },
-    {
-      technology: 'Java',
-      name: 'extrawest/Extrawest-OCPI-2.2.1-EMSP-Server',
-      url: 'https://github.com/extrawest/Extrawest-OCPI-2.2.1-EMSP-Server',
-      versionStatus: 'Supported',
-      activity: 'Inactive',
-      notes: 'Java server library for building OCPI 2.2.1 eMSP applications.',
-    },
-    {
-      technology: 'Go',
-      name: 'ChargePi/ocpi-sdk-go',
-      url: 'https://github.com/ChargePi/ocpi-sdk-go',
-      versionStatus: 'Supported',
-      activity: 'Active',
-      notes: 'Generated OCPI 2.2.1 Go client and server SDK based on OpenAPI.',
-    },
-    {
-      technology: 'Kotlin',
-      name: 'IZIVIA/ocpi-toolkit',
-      url: 'https://github.com/IZIVIA/ocpi-toolkit',
-      versionStatus: 'Supported',
-      activity: 'Active',
-      notes: 'Reference Kotlin toolkit for OCPI 2.2.1 business logic and validation.',
-    },
-    {
-      technology: 'Python',
-      name: 'extrawest/extrawest_ocpi',
-      url: 'https://github.com/extrawest/extrawest_ocpi',
-      versionStatus: 'Supported',
-      activity: 'Active',
-      notes: 'FastAPI-based Python implementation of OCPI with package and hosted documentation.',
-    },
-    {
-      technology: 'Python',
-      name: 'TECHS-Technological-Solutions/ocpi',
-      url: 'https://github.com/TECHS-Technological-Solutions/ocpi',
-      versionStatus: 'Supported',
-      activity: 'Active',
-      notes: 'Python OCPI library published as py-ocpi with examples and hosted documentation.',
-    },
-    {
-      technology: 'TypeScript',
-      name: 'solidstudiosh/ocpi-schema',
-      url: 'https://github.com/solidstudiosh/ocpi-schema',
-      versionStatus: 'Supported',
-      activity: 'Active',
-      notes: 'JSON Schema generator for OCPI 2.1.1, 2.2, and 2.2.1.',
-    },
-  ],
-  '2.2.0': [
-    {
-      technology: 'C#',
-      name: 'BitzArt/OCPI.Net',
-      url: 'https://github.com/BitzArt/OCPI.Net',
-      versionStatus: 'Partial',
-      activity: 'Active',
-      notes: '.NET implementation of OCPI with public documentation and package distribution.',
-    },
-    {
-      technology: 'Python',
-      name: 'NOWUM/pyOCPI',
-      url: 'https://github.com/NOWUM/pyOCPI',
-      versionStatus: 'Supported',
-      activity: 'Active',
-      notes: 'Flask-RESTX OCPI 2.2 interface with generated OpenAPI support.',
-    },
-    {
-      technology: 'TypeScript',
-      name: 'andreibesleaga/ocpi-sdk',
-      url: 'https://github.com/andreibesleaga/ocpi-sdk',
-      versionStatus: 'Supported',
-      activity: 'Active',
-      notes: 'TypeScript and JavaScript SDK for OCPI v2.2 endpoints with MCP server package.',
-    },
-    {
-      technology: 'TypeScript',
-      name: 'solidstudiosh/ocpi-schema',
-      url: 'https://github.com/solidstudiosh/ocpi-schema',
-      versionStatus: 'Supported',
-      activity: 'Active',
-      notes: 'JSON Schema generator for OCPI 2.1.1, 2.2, and 2.2.1.',
-    },
-  ],
-  '2.1.1': [
-    {
-      technology: 'C#',
-      name: 'kraftvaerk/OCPI',
-      url: 'https://github.com/kraftvaerk/OCPI',
-      versionStatus: 'Supported',
-      activity: 'Inactive',
-      notes: 'Reference OCPI implementation in C# focused on DTOs and interfaces.',
-    },
-    {
-      technology: 'C#',
-      name: 'BitzArt/OCPI.Net',
-      url: 'https://github.com/BitzArt/OCPI.Net',
-      versionStatus: 'Planned',
-      activity: 'Active',
-      notes: '.NET implementation of OCPI with public documentation and package distribution.',
-    },
-    {
-      technology: 'Go',
-      name: 'evorada/ocpi-types',
-      url: 'https://github.com/evorada/ocpi-types',
-      versionStatus: 'Supported',
-      activity: 'Inactive',
-      notes: 'Auto-generated OCPI 2.1.1 type definitions for Go.',
-    },
-    {
-      technology: 'Python',
-      name: 'evorada/ocpi-types',
-      url: 'https://github.com/evorada/ocpi-types',
-      versionStatus: 'Supported',
-      activity: 'Inactive',
-      notes: 'Auto-generated OCPI 2.1.1 type definitions for Python.',
-    },
-    {
-      technology: 'Rust',
-      name: 'evorada/ocpi-types',
-      url: 'https://github.com/evorada/ocpi-types',
-      versionStatus: 'Supported',
-      activity: 'Inactive',
-      notes: 'Auto-generated OCPI 2.1.1 type definitions for Rust.',
-    },
-    {
-      technology: 'TypeScript',
-      name: 'evorada/ocpi-types',
-      url: 'https://github.com/evorada/ocpi-types',
-      versionStatus: 'Supported',
-      activity: 'Inactive',
-      notes: 'Auto-generated OCPI 2.1.1 schemas and type definitions for TypeScript.',
-    },
-    {
-      technology: 'Python',
-      name: 'extrawest/extrawest_ocpi',
-      url: 'https://github.com/extrawest/extrawest_ocpi',
-      versionStatus: 'Supported',
-      activity: 'Active',
-      notes: 'FastAPI-based Python implementation of OCPI with package and hosted documentation.',
-    },
-    {
-      technology: 'PHP',
-      name: 'ChargeMap/ocpi-protocol',
-      url: 'https://github.com/ChargeMap/ocpi-protocol',
-      versionStatus: 'Supported',
-      activity: 'Inactive',
-      notes: 'PSR-compatible OCPI library with request and response models for eMSP interfaces.',
-    },
-    {
-      technology: 'Scala',
-      name: 'ShellRechargeSolutionsEU/ocpi-endpoints',
-      url: 'https://github.com/ShellRechargeSolutionsEU/ocpi-endpoints',
-      versionStatus: 'Supported',
-      activity: 'Inactive',
-      notes: 'Scala implementation of common OCPI endpoints with client and server components.',
-    },
-    {
-      technology: 'TypeScript',
-      name: 'solidstudiosh/ocpi-schema',
-      url: 'https://github.com/solidstudiosh/ocpi-schema',
-      versionStatus: 'Supported',
-      activity: 'Active',
-      notes: 'JSON Schema generator for OCPI 2.1.1, 2.2, and 2.2.1.',
-    },
-  ],
-}
-
 function ensureDir(dirPath) {
   fs.mkdirSync(dirPath, { recursive: true })
 }
@@ -527,137 +285,6 @@ function getUpstreamEditUrl(version, fileName) {
 
 function getCommunityEditUrl(fileName) {
   return `https://github.com/juherr/ocpi-fyi/blob/main/specifications/community/${fileName}`
-}
-
-function parseCsv(content) {
-  const rows = []
-  let row = []
-  let value = ''
-  let inQuotes = false
-
-  const normalized = content.replace(/^\uFEFF/, '')
-  for (let i = 0; i < normalized.length; i += 1) {
-    const char = normalized[i]
-    const nextChar = normalized[i + 1]
-
-    if (inQuotes) {
-      if (char === '"' && nextChar === '"') {
-        value += '"'
-        i += 1
-      } else if (char === '"') {
-        inQuotes = false
-      } else {
-        value += char
-      }
-      continue
-    }
-
-    if (char === '"') {
-      inQuotes = true
-      continue
-    }
-
-    if (char === ',') {
-      row.push(value)
-      value = ''
-      continue
-    }
-
-    if (char === '\n') {
-      row.push(value)
-      rows.push(row)
-      row = []
-      value = ''
-      continue
-    }
-
-    if (char !== '\r') {
-      value += char
-    }
-  }
-
-  if (value.length || row.length) {
-    row.push(value)
-    rows.push(row)
-  }
-
-  return rows
-}
-
-function splitMultiValue(value) {
-  if (!value || value === 'Unknown') {
-    return []
-  }
-  return value
-    .split('|')
-    .map((entry) => entry.trim())
-    .filter(Boolean)
-}
-
-function formatMultiValue(value) {
-  const parts = splitMultiValue(value)
-  if (!parts.length) {
-    return 'Unknown'
-  }
-  return parts.join(', ')
-}
-
-function toYesNo(value) {
-  const normalized = String(value || '').trim().toLowerCase()
-  return normalized === 'yes' || normalized === 'true' || normalized === '1'
-}
-
-function readServicesCatalog() {
-  if (!fileExists(SERVICES_CSV_PATH)) {
-    return []
-  }
-
-  const content = fs.readFileSync(SERVICES_CSV_PATH, 'utf8')
-  const rows = parseCsv(content)
-  if (!rows.length) {
-    return []
-  }
-
-  const headers = rows[0].map((header) => header.trim())
-  const missingColumns = SERVICE_REQUIRED_COLUMNS.filter((column) => !headers.includes(column))
-  if (missingColumns.length) {
-    throw new Error(`Missing required columns in data/services.csv: ${missingColumns.join(', ')}`)
-  }
-
-  const headerIndex = new Map(headers.map((header, index) => [header, index]))
-  const services = []
-  for (let rowIndex = 1; rowIndex < rows.length; rowIndex += 1) {
-    const row = rows[rowIndex]
-    const isEmptyRow = row.every((cell) => !String(cell || '').trim())
-    if (isEmptyRow) {
-      continue
-    }
-
-    const record = {}
-    for (const [header, index] of headerIndex.entries()) {
-      record[header] = String(row[index] || '').trim()
-    }
-
-    services.push({
-      companyName: record.company_name,
-      serviceName: record.service_name,
-      category: SERVICE_CATEGORY_ORDER.includes(record.category) ? record.category : 'Other',
-      websiteUrl: record.website_url,
-      productUrl: record.product_url,
-      catalogVersions: splitMultiValue(record.catalog_versions),
-      ocpiVersions: formatMultiValue(record.ocpi_versions),
-      rolesSupported: splitMultiValue(record.roles_supported),
-      geographicCoverage: record.geographic_coverage || 'Unknown',
-      targetCustomers: splitMultiValue(record.target_customers),
-      notes: record.notes || 'Unknown',
-      sponsorshipTier: record.sponsorship_tier || 'none',
-      sourceUrls: splitMultiValue(record.source_urls),
-      lastVerifiedDate: record.last_verified_date || 'Unknown',
-      active: toYesNo(record.active),
-    })
-  }
-
-  return services
 }
 
 function serviceMatchesCatalogVersion(service, version) {
@@ -928,7 +555,7 @@ function serviceNotesCell(service) {
 }
 
 function servicesPageContent(version) {
-  const services = readServicesCatalog()
+  const services = readServices()
     .filter((service) => service.active)
     .filter((service) => serviceMatchesCatalogVersion(service, version))
     .filter((service) => serviceMatchesOcpiVersion(service, version))
@@ -1193,7 +820,7 @@ function libraryNotes(library, version) {
 }
 
 function libraryPageContent(version) {
-  const libraries = (LIBRARIES_BY_VERSION[version] || []).slice()
+  const libraries = librariesForVersion(readLibraries(), version)
   const activeLibraries = libraries.filter((library) => library.activity === 'Active').sort(compareLibraries)
   const inactiveLibraries = libraries.filter((library) => library.activity !== 'Active').sort(compareLibraries)
 
