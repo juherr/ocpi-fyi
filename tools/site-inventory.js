@@ -1,0 +1,176 @@
+#!/usr/bin/env node
+
+'use strict'
+
+const fs = require('node:fs')
+const path = require('node:path')
+const { parse } = require('parse5')
+
+const ORIGIN = 'https://site.invalid'
+// Generated applications: their routes are recorded, not their inner markup.
+const OPAQUE_ROUTES = /^\/api\//
+
+function listFiles(directory, prefix = '') {
+  return fs.readdirSync(path.join(directory, prefix), { withFileTypes: true }).flatMap((entry) => {
+    const name = path.posix.join(prefix, entry.name)
+    // Caches such as api/.cache hold no page of the site.
+    if (entry.name.startsWith('.')) return []
+    return entry.isDirectory() ? listFiles(directory, name) : [name]
+  })
+}
+
+function normalizeText(value) {
+  return value.replace(/\s+/g, ' ').trim()
+}
+
+function resolveUrl(value, route) {
+  try {
+    const url = new URL(value, ORIGIN + route)
+    if (url.origin !== ORIGIN) return url.href
+    return decodeURIComponent(url.pathname.replace(/\/$/, '/index.html') + url.hash)
+  } catch {
+    return `invalid:${value}`
+  }
+}
+
+function attribute(element, name) {
+  return element.attrs?.find((entry) => entry.name === name)?.value
+}
+
+function hasClass(element, name) {
+  return (attribute(element, 'class') || '').split(/\s+/).includes(name)
+}
+
+// The heading anchors have no text, and their position differs between renderers.
+function isContent(node) {
+  return !['script', 'style'].includes(node.nodeName) && !(node.nodeName === 'a' && hasClass(node, 'anchor'))
+}
+
+function descendants(node) {
+  return (node.childNodes || []).filter(isContent).flatMap((child) => [child, ...descendants(child)])
+}
+
+function textOf(node) {
+  return descendants(node).map((child) => (child.nodeName === '#text' ? child.value : '')).join('')
+}
+
+function inventoryPage(html, route) {
+  const all = descendants(parse(html))
+  const refresh = all.find((node) => node.nodeName === 'meta' && attribute(node, 'http-equiv') === 'refresh')
+  if (refresh) return { redirect: resolveUrl(attribute(refresh, 'content').replace(/^.*?url=/i, ''), route) }
+  if (OPAQUE_ROUTES.test(route)) return { opaque: true }
+
+  const article = all.find((node) => node.nodeName === 'article' && hasClass(node, 'doc')) ||
+    all.find((node) => node.nodeName === 'body')
+  const content = descendants(article)
+  const named = (...names) => content.filter((node) => names.includes(node.nodeName))
+  const ids = (nodes) => nodes.map((node) => attribute(node, 'id')).filter(Boolean)
+  const urls = (nodes, name) => nodes.map((node) => attribute(node, name)).filter(Boolean).map((url) => resolveUrl(url, route))
+  const editBox = all.find((node) => hasClass(node, 'edit-this-page'))
+  const source = editBox && attribute(descendants(editBox).find((node) => node.nodeName === 'a'), 'href')
+  return {
+    title: normalizeText(textOf(all.find((node) => node.nodeName === 'title') || {})),
+    // A file: link is the path of a local checkout, not a published source.
+    source: source?.startsWith('file:') ? null : source || null,
+    anchors: ids(all),
+    contentAnchors: ids(content),
+    headings: named('h1', 'h2', 'h3', 'h4', 'h5', 'h6').map((node) => `${node.nodeName} ${normalizeText(textOf(node))}`),
+    links: urls(named('a'), 'href'),
+    images: urls(named('img'), 'src'),
+    tables: named('table').map((node) => `${descendants(node).filter((child) => child.nodeName === 'tr').length} rows: ${normalizeText(textOf(node))}`),
+    code: named('pre').map((node) => textOf(node).trim()),
+    admonitions: content.filter((node) => hasClass(node, 'admonitionblock')).length,
+    text: normalizeText(textOf(article))
+  }
+}
+
+function inventorySite(directory) {
+  const files = listFiles(directory)
+  const pages = {}
+  const assets = []
+  for (const file of files.sort()) {
+    const route = `/${file}`
+    if (file.endsWith('.html')) pages[route] = inventoryPage(fs.readFileSync(path.join(directory, file), 'utf8'), route)
+    else assets.push(route)
+  }
+  return { pages, assets }
+}
+
+function brokenReferences({ pages, assets }) {
+  const files = new Set([...Object.keys(pages), ...assets])
+  const broken = []
+  for (const [route, page] of Object.entries(pages)) {
+    for (const reference of new Set([...(page.links || []), ...(page.images || []), ...(page.redirect ? [page.redirect] : [])])) {
+      if (!reference.startsWith('/')) continue
+      const [target, anchor] = reference.split('#')
+      if (!files.has(target)) broken.push(`${route}: missing file ${target}`)
+      else if (anchor && pages[target]?.anchors && !pages[target].anchors.includes(anchor)) {
+        broken.push(`${route}: missing anchor ${reference}`)
+      }
+    }
+  }
+  return broken
+}
+
+// Compares two inventories. A subset of the routes can be compared while a renderer is a prototype.
+function compareInventories(baseline, candidate, routes = Object.keys(baseline.pages)) {
+  const differences = []
+  const add = (category, route, detail) => differences.push({ category, route, detail })
+  for (const route of routes) {
+    const before = baseline.pages[route]
+    const after = candidate.pages[route]
+    if (!after) {
+      add('route', route, 'missing')
+      continue
+    }
+    if (before.redirect !== after.redirect) add('redirect', route, `${before.redirect} -> ${after.redirect}`)
+    if (!before.anchors) continue
+    const missing = before.contentAnchors.filter((anchor) => !after.contentAnchors.includes(anchor))
+    if (missing.length) add('anchor', route, `${missing.length} missing: ${missing.slice(0, 5).join(', ')}`)
+    if (before.source !== after.source) add('source', route, `${before.source} -> ${after.source}`)
+    for (const field of ['headings', 'links', 'images', 'tables', 'code', 'admonitions', 'text']) {
+      const [left, right] = [before[field], after[field]]
+      if (JSON.stringify(left) === JSON.stringify(right)) continue
+      if (Array.isArray(left)) {
+        const index = left.findIndex((value, position) => value !== right[position])
+        add(field, route, `${left.length} -> ${right.length}, first: ${JSON.stringify(left[index])} -> ${JSON.stringify(right[index])}`.slice(0, 400))
+      } else if (typeof left === 'string') {
+        let index = 0
+        while (left[index] === right[index]) index += 1
+        add(field, route, `…${left.slice(Math.max(0, index - 40), index + 60)}… -> …${right.slice(Math.max(0, index - 40), index + 60)}…`)
+      } else {
+        add(field, route, `${left} -> ${right}`)
+      }
+    }
+  }
+  return differences
+}
+
+function main([command, ...args]) {
+  if (command === 'create' && args.length === 2) {
+    const inventory = inventorySite(args[0])
+    fs.writeFileSync(args[1], `${JSON.stringify(inventory)}\n`)
+    console.log(`${Object.keys(inventory.pages).length} pages, ${inventory.assets.length} assets`)
+    return
+  }
+  if (command === 'check' && args.length === 1) {
+    const broken = brokenReferences(inventorySite(args[0]))
+    for (const line of broken) console.log(line)
+    console.log(`${broken.length} broken references`)
+    return
+  }
+  if (command === 'compare' && args.length === 2) {
+    const read = (source) => fs.statSync(source).isDirectory() ? inventorySite(source) : JSON.parse(fs.readFileSync(source, 'utf8'))
+    const differences = compareInventories(read(args[0]), read(args[1]))
+    for (const { category, route, detail } of differences) console.log(`${category}\t${route}\t${detail}`)
+    console.log(`${differences.length} differences`)
+    process.exitCode = differences.length ? 1 : 0
+    return
+  }
+  console.error('Usage: site-inventory.js create <site> <output.json> | check <site> | compare <baseline> <candidate>')
+  process.exitCode = 2
+}
+
+if (require.main === module) main(process.argv.slice(2))
+
+module.exports = { brokenReferences, compareInventories, inventoryPage, inventorySite }

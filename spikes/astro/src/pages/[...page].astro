@@ -1,0 +1,23 @@
+---
+import { FIXTURES } from '../fixtures.mjs'
+import { render } from '../renderers.mjs'
+
+export function getStaticPaths() {
+  return FIXTURES.map((id) => ({ params: { page: `ocpi/${id}` }, props: { id } }))
+}
+
+const { title, html, source } = await render(Astro.props.id)
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>{`${title} :: OCPI.fyi`}</title>
+  </head>
+  <body>
+    <main>
+      {source && <div class="edit-this-page"><a href={source}>Edit this Page</a></div>}
+      <article class="doc" set:html={html} />
+    </main>
+  </body>
+</html>

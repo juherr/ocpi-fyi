@@ -101,7 +101,8 @@ npm run build:search
 
 ### Library section maintenance
 
-- Library pages are generated per OCPI version.
+- Library pages are generated per OCPI version from `data/libraries.json`, with one entry per repository and technology.
+- A malformed or duplicate entry of either catalogue stops the build with a list of the problems.
 - Active projects are grouped by technology.
 - Inactive projects are listed in a dedicated `Inactive Libraries` section with a `Language` column.
 - Planned/Partial support is shown as a warning in the `Notes` column.

@@ -26,6 +26,8 @@ Maintenance reminder:
 - `openapi/MAINTENANCE.md` explains when to run each OpenAPI validation, build, audit, and publication command.
 - `openapi/upstream-revisions.yaml` pins the normative and official OpenAPI commits. The site reads the source links and the editions of each version from it.
 - `npm run check:upstream` reports official changes since the last review; `.github/workflows/upstream-revisions.yml` runs it weekly and opens an issue.
+- `npm run check:site` lists the broken links and anchors of `public/`; `tools/site-inventory.js compare` compares two builds.
+- `adr/` records the architecture decisions. `spikes/astro` is the prototype of ADR 0001 and is not part of the site.
 - `content/migration/ocpi-<version>.adoc` holds the `Migration` page of each version.
 - Merge a pull request that has a `git subtree pull` with a merge commit: a squash loses the upstream history.
 - `npm run validate:openapi` runs invariant tests and all pinned OpenAPI validators; append `-- <version>` for a focused run or `-- --changed` for affected versions only.
@@ -45,7 +47,7 @@ Maintenance reminder:
 - `/api/` must point to the latest version (generated as a redirect page).
 - The public website is English-only; navigation labels and generated UI text must stay in English.
 - Antora version navigation includes `Home`, `Spec`, `Library`, `Services`, `API Diff`, `Migration`, `Community`, `Sponsor`, and `About`.
-- Library entries are version-specific.
+- Library entries are version-specific. `data/libraries.json` is their single source, and `tools/catalogues.js` validates it together with `data/services.csv`.
 - Active projects are grouped by technology.
 - Inactive projects are listed in an `Inactive Libraries` section with a `Language` column.
 - Planned/Partial support is displayed as a warning inside the `Notes` column.
