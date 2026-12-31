@@ -257,3 +257,35 @@ test('the catalogues are complete without JavaScript', async () => {
   assert.equal(await page.locator('.catalogue-filters').count(), 0)
   await page.close()
 })
+
+test('the repaired links of the official sources lead to the right heading', async () => {
+  const links = [
+    { from: '/ocpi/2.1.1/spec/credentials.html', to: '/ocpi/2.1.1/spec/types.html#15-string-type', heading: '1.5 string type', id: '_1_5_string_type' },
+    { from: '/ocpi/2.3.0/spec/mod_payments.html', to: '/ocpi/2.3.0/spec/types.html#types_url_type', heading: '1.12. URL type', id: 'types_url_type' }
+  ]
+  for (const { from, to, heading, id } of links) {
+    const page = await open(from)
+    const handle = await page.evaluateHandle((address) => [...document.querySelectorAll('article a')].find(({ href }) => href.endsWith(address)), to)
+    assert.ok(handle.asElement(), `${from} has no link to ${to}`)
+    await handle.asElement().click()
+    await page.waitForURL(`**${to}`)
+    // The target is the heading, or an alias right before it. The end of a short page can stop the scroll early.
+    const reached = await page.evaluate(() => {
+      const target = document.getElementById(decodeURIComponent(location.hash.slice(1)))
+      const headings = [...document.querySelectorAll('article :is(h2, h3, h4, h5)')]
+      const element = headings.find((heading) => heading === target || target.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING)
+      const box = element.getBoundingClientRect()
+      return {
+        id: element.id,
+        text: element.textContent.trim().toLowerCase(),
+        distance: box.top - target.getBoundingClientRect().top,
+        visible: box.top >= document.querySelector('header').getBoundingClientRect().bottom && box.bottom <= innerHeight
+      }
+    })
+    assert.equal(reached.id, id)
+    assert.equal(reached.text, heading.toLowerCase())
+    assert.ok(reached.distance < 100, `${reached.distance}`)
+    assert.ok(reached.visible)
+    await page.close()
+  }
+})

@@ -11,6 +11,8 @@ test('headings get the anchors that GitHub gives them', () => {
   assert.equal(slug('3. [Token](mod_tokens.md) Object'), '3-token-object')
   assert.equal(slug('CDRs & Sessions'), 'cdrs--sessions')
   assert.equal(slug('Client owned_object'), 'client-owned_object')
+  assert.equal(slug('API (_GET_)'), 'api-get')
+  assert.equal(slug('__PUT__/__PATCH__ `evse_uid`'), 'putpatch-evse_uid')
 })
 
 test('repeated headings are numbered', () => {
@@ -34,4 +36,27 @@ test('valid, ambiguous and unknown references do not change', () => {
   for (const reference of ['<<cdrs_module,CDRs>>', '<<types.asciidoc#types_url_type>>', '<<shared,Shared>>', '<<unknown,Unknown>>', '<<other.asciidoc#cdrs_module,CDRs>>']) {
     assert.equal(qualify(reference), reference)
   }
+})
+
+test('literal text, comments and escaped references do not change', () => {
+  const reference = '<<types_url_type,URL>>'
+  const literal = [
+    `\\${reference}`,
+    `[source,text]\n----\n${reference}\n----`,
+    `....\n${reference}\n\n${reference}\n....`,
+    `------\n----\n${reference}\n------`,
+    `[source,text]\n${reference}`,
+    `\`\`\`text\n${reference}\n\`\`\``,
+    `////\n${reference}\n////`,
+    `// ${reference}`
+  ]
+  for (const content of literal) {
+    assert.equal(qualify(content), content)
+    assert.equal(qualify(`${content}\n\n${reference}`), `${content}\n\n<<types.asciidoc#types_url_type,URL>>`)
+  }
+})
+
+test('an anchor in literal text is not a target', () => {
+  const anchors = indexAnchors({ 'a.asciidoc': '----\n[[example]]\n----\n// [[comment]]\n\\[[escaped]]\n[[real]]\n' })
+  assert.deepEqual([...anchors.get('a.asciidoc')], ['real'])
 })

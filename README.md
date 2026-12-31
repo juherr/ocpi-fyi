@@ -142,6 +142,7 @@ npm run build:search
 - `content/migration/ocpi-<version>.adoc` is the source of the `Migration` page of each version.
 - The official guides have no license notice, so the pages link to them and do not copy them.
 - `npm run check:upstream` tells when an official source or tag changed. See `openapi/MAINTENANCE.md`.
+- `.github/workflows/npm-audit.yml` runs `npm audit` every Monday and reports the findings in one issue. It covers the npm packages only: the Antora footer loads Mermaid from a CDN, at the version set in `antora/supplemental-ui/partials/footer-content.hbs`, until the switch to the portal.
 
 ## OpenAPI and API Reference
 

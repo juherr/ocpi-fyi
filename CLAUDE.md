@@ -29,6 +29,7 @@ Maintenance reminder:
 - `npm run check:site` compares the broken links, anchors and files of `public/` with `tools/known-broken-references.txt`. It fails on a new one, and on a repaired one that is still in the list. Append `-- --update` to rewrite the list after a reviewed change, such as an upstream resync.
 - `tools/spec-links.js` repairs links of the official sources while the pages are generated: it adds the GitHub anchors to the Markdown headings of 2.1.1, and the file name to a reference whose anchor is in another file. Do not edit `specifications/` for this.
 - The `overrides` of `package.json` replace vulnerable transitive packages. Remove one when its parent package asks for a fixed version itself.
+- `.github/workflows/npm-audit.yml` runs `npm audit` every Monday and reports any finding in one issue. Fix high and critical findings first; review the others for actual exposure. It does not see the Mermaid that the Antora footer loads from a CDN.
 - `npm run check:published` fails when `public/` loses a page, an anchor of an article, or a file under `/ocpi/` or `/api/` of the base branch, built in `.baseline/`. List an intended removal in `tools/accepted-removals.txt` with its reason.
 - `npm run check:portal` checks the types of `portal/`.
 - `adr/` records the architecture decisions. `portal/` is the Astro site of ADR 0001; it is built and compared with the Antora site on pull requests, and not deployed.
