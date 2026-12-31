@@ -41,7 +41,7 @@ The comparison covers the content of each article. It does not cover the navigat
 
 ### Defects that already exist
 
-`npm run check:site` finds 179 broken references in the current Antora site. Most are links to anchors of the 2.1.1 pages, which use the GitHub form of the anchors (`#15-string-type`) while the site has the Asciidoctor form (`#_1_5_string_type`). The others are wrong anchors in the official sources. Both renderers reproduce them, so they are not a migration risk.
+`npm run check:site` finds 179 broken references in the current Antora site. Most are links to anchors of the 2.1.1 pages, which use the GitHub form of the anchors (`#15-string-type`) while the site has the Asciidoctor form (`#_1_5_string_type`). The others are wrong anchors in the official sources. Both renderers reproduce them, so they are not a migration risk. Since then, `tools/spec-links.js` repairs 172 of them for both sites. The 7 others are wrong links in the official 2.1.1 sources.
 
 The comparison also showed that placeholders such as `<date_from>` were invisible on 36 pages. That is fixed in `antora-playbook.yml`.
 
@@ -49,7 +49,7 @@ The comparison also showed that placeholders such as `<date_from>` were invisibl
 
 | Package | License | Note |
 | --- | --- | --- |
-| `astro` 7.5.6 | MIT | Released 2026-12-31. `npm audit` reports 5 findings in its tree, in packages that only run during the build. |
+| `astro` 7.5.6 | MIT | Released 2026-12-31. `npm audit` reported 5 findings in its tree, in packages that only run during the build. An override fixes them. |
 | `@asciidoctor/core` 4.4.0 | MIT | Released 2026-12-06. Antora still uses 2.2.9. |
 
 The community integrations (`astro-asciidoc` 0.2.1, `@d10f/asciidoc-astro-loader` 0.3.1) are young and add nothing that this site needs: the renderer of the spike is about 30 lines.
@@ -85,7 +85,7 @@ The remaining work is what Antora gives for free:
 - The source of both sites passes `npm run check:published` and `npm run check:site` in CI: none of these addresses of the base branch is lost, except the removals accepted in `tools/accepted-removals.txt`, and the broken references are those of `tools/known-broken-references.txt`.
 - The browser tests pass, diagrams, search and version filter included.
 - The portal builds from a clean clone and from a Git worktree.
-- The findings of `npm audit` have been reviewed. On 2026-12-31 there are 9. Seven run during the build only, on reviewed sources: `glob` through OpenAPI Generator CLI, and `svgo` with its dependencies through Astro. The other two have a low severity: `katex` through Mermaid, for formulas that no diagram uses.
+- The findings of `npm audit` have been reviewed. There were 9 on 2026-12-31. Mermaid 13 and the `overrides` of `package.json` (`glob` for OpenAPI Generator CLI, `css-select` and `css-what` for `svgo`) bring them to 0. Remove an override when its parent package asks for a fixed version itself.
 - The rollback has been tried: run the previous workflow again, or revert the workflow change.
 - The production switch has its own approval. The rollback is a revert of the workflow change, since Antora stays in the repository until #38.
 
